@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="mozi-xungu-revision" content="20261204-5">
+  <meta name="mozi-xungu-revision" content="20261204-7">
   <title>說文解字</title>
   <style>
     * { box-sizing: border-box; }
@@ -1177,7 +1177,7 @@ loadData();
     .status { color: #666; }
     .status.error { color: #b42318; }
     .content {
-      overflow-x: auto;
+      overflow-x: visible;
       padding: 10px 12px;
     }
     .hint {
@@ -1222,7 +1222,8 @@ loadData();
       font-size: 14px;
     }
     #shuowenResults th, #shuowenResults td {
-      white-space: nowrap;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
     #bookForm {
       display: inline-flex;
@@ -1393,9 +1394,9 @@ loadData();
       .zit-muted{color:#777;font-size:14px}.zit-error{color:#a32626}.zit-glyph{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;min-width:1em}
       .zit-glyph svg{height:1.2em;width:1.2em;fill:currentColor;vertical-align:middle}
       .zit-root .zit-char{display:inline-flex;padding:1px 5px;align-items:center;gap:3px;border:0;background:transparent;color:#27649b}.zit-root .zit-char:hover{background:#edf5fa}
-      .zit-tree{display:flex;align-items:flex-start;gap:10px;overflow:auto;margin:5px 0;padding:5px 0}
-      .zit-tree ul{margin:0;padding:0 0 0 20px;border-left:1px solid #ccc;list-style:none}.zit-tree li{margin:4px 0}
-      .zit-tree-node{display:inline-flex;gap:6px;align-items:center}.zit-tree-node small{color:#888}
+      .zit-tree{display:block;min-width:0;max-width:100%;overflow:visible;margin:5px 0;padding:5px 0}
+      .zit-tree ul{margin:0;padding:0 0 0 min(12px,5%);border-left:1px solid #ccc;list-style:none}.zit-tree li{margin:4px 0}
+      .zit-tree-node{display:inline-flex;flex-wrap:wrap;min-width:0;max-width:100%;gap:6px;align-items:center}.zit-tree-node small{color:#888}
       .zit-origin-row{margin:8px 0}.zit-origin-row strong{margin-right:7px}.zit-rich{white-space:pre-wrap}
       .zit-swjz-group{margin:10px 0 18px}.zit-swjz-title{margin:8px 0 3px;color:#976300;font-size:14px}
       .zit-swjz-inline{width:35px;height:35px;object-fit:contain;vertical-align:middle}.zit-seals{display:flex;gap:9px;flex-wrap:wrap;margin:8px 0}
@@ -1404,8 +1405,8 @@ loadData();
       .zit-figure{margin:0;text-align:center;font-size:12px;min-width:0}.zit-figure&gt;.zit-image-button{display:flex;align-items:center;justify-content:center;height:105px;width:100%;background:#fff;border:0;padding:0}
       .zit-figure img{max-height:100px;max-width:100%;object-fit:contain}.zit-figure figcaption{color:#777;line-height:1.4;margin-top:3px}
       .zit-gallery-heading{font-size:15px;color:#976300;margin:9px 0 2px}.zit-rel-row{padding:5px 0;border-bottom:1px dotted #ddd}
-      .zit-rel-group{margin:6px 0 15px}.zit-rel-group&gt;summary{cursor:pointer;font-weight:500}.zit-graph-scroll{overflow:auto;max-width:100%;background:white}
-      .zit-graph{display:block;max-width:none}.zit-graph-link{cursor:pointer;color:#222}.zit-graph-link:hover{color:#27649b}
+      .zit-rel-group{margin:6px 0 15px}.zit-rel-group&gt;summary{cursor:pointer;font-weight:500}.zit-graph-scroll{overflow:visible;min-width:0;max-width:100%;background:white}
+      .zit-graph{display:block;width:100%;max-width:100%;height:auto}.zit-graph-link{cursor:pointer;color:#222}.zit-graph-link:hover{color:#27649b}
       .zit-graph-controls{display:flex;gap:6px;align-items:center;margin:8px 0}.zit-root details{margin:8px 0}.zit-root summary{cursor:pointer}
       .zit-image-dialog{max-width:95vw;max-height:95vh;border:1px solid #bbb;border-radius:6px;padding:12px}.zit-image-dialog::backdrop{background:#0008}.zit-image-dialog img{display:block;max-width:90vw;max-height:80vh;object-fit:contain;margin:auto}
       @media(max-width:600px){.zit-root{padding:8px}.zit-heading{font-size:16px}.zit-gallery-grid{grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:7px}}
@@ -1605,7 +1606,7 @@ loadData();
     if(vb.length!==4||!vb.every(Number.isFinite)){empty(body,&#x27;圖譜格式無法讀取。&#x27;);return;}
     const controls=el(&#x27;div&#x27;,undefined,&#x27;zit-graph-controls&#x27;),scroller=el(&#x27;div&#x27;,undefined,&#x27;zit-graph-scroll&#x27;);let zoom=1;
     const svg=sv(&#x27;svg&#x27;,{viewBox:vb.join(&#x27; &#x27;),role:&#x27;img&#x27;,&#x27;aria-label&#x27;:ctx.word+&#x27; 的異體字圖譜&#x27;,class:&#x27;zit-graph&#x27;});
-    const baseWidth=Math.max(vb[2]*1.33,320);function resize(){svg.style.width=baseWidth*zoom+&#x27;px&#x27;;svg.style.height=vb[3]*1.33*zoom+&#x27;px&#x27;;}
+    const baseWidth=Math.max(vb[2]*1.33,320);function resize(){svg.style.width=&#x27;100%&#x27;;svg.style.maxWidth=baseWidth*zoom+&#x27;px&#x27;;svg.style.height=&#x27;auto&#x27;;svg.style.aspectRatio=vb[2]+&#x27; / &#x27;+vb[3];}
     [[&#x27;−&#x27;,()=&gt;zoom=Math.max(.25,zoom/1.25)],[&#x27;＋&#x27;,()=&gt;zoom=Math.min(4,zoom*1.25)],[&#x27;適合寬度&#x27;,()=&gt;zoom=Math.min(1,(scroller.clientWidth||baseWidth)/baseWidth)]].forEach(([label,fn])=&gt;{const b=el(&#x27;button&#x27;,label);b.type=&#x27;button&#x27;;b.addEventListener(&#x27;click&#x27;,()=&gt;{fn();resize();});controls.append(b);});
     const g=sv(&#x27;g&#x27;);if(/^[a-zA-Z0-9.,()+\-\s]+$/.test(attr.transform||&#x27;&#x27;))g.setAttribute(&#x27;transform&#x27;,attr.transform);
     (graph.norep||[]).forEach(s=&gt;g.append(safeShapes(s)));
@@ -1613,7 +1614,7 @@ loadData();
     (graph.variants||[]).forEach(([pos,ids])=&gt;{
       const px=Number(pos.x),py=Number(pos.y);if(!Number.isFinite(px)||!Number.isFinite(py))return;
       ids.forEach((id,i)=&gt;{const n=(data.yi.nodes||{})[id];if(!n)return;const x=px+15*(i%8-Math.min(8,ids.length)/2+.5),y=py+18*Math.floor(i/8)-2;const link=graphGlyph(n[5]||n[4],x,y,15,ctx);link.append(sv(&#x27;title&#x27;));link.lastChild.textContent=[n[5],n[7],id].filter(Boolean).join(&#x27; · &#x27;);g.append(link);});
-    });svg.append(g);resize();scroller.append(svg);body.append(controls,scroller,el(&#x27;p&#x27;,&#x27;點選圖中的字可同步查詢；可橫向捲動或縮放檢視。&#x27;,&#x27;zit-muted&#x27;));
+    });svg.append(g);resize();scroller.append(svg);body.append(controls,scroller,el(&#x27;p&#x27;,&#x27;圖譜會依區塊寬度自動縮放。&#x27;,&#x27;zit-muted&#x27;));
   }
   function graphRow(yi,row){
     const seen=new Set();while(yi.row_to_ancestor_map&amp;&amp;yi.row_to_ancestor_map[row]&amp;&amp;yi.row_to_ancestor_map[row].length&amp;&amp;!seen.has(row)){seen.add(row);row=yi.row_to_ancestor_map[row][0];}
@@ -2319,15 +2320,27 @@ loadData();
         const headword = document.createElement(&#x27;th&#x27;);
 
         headword.scope = &#x27;row&#x27;;
-        headword.textContent = record.swmVisibleText;
+        const headwordLabel = document.createElement(&#x27;span&#x27;);
+        headwordLabel.className = &#x27;shuowen-field-label&#x27;;
+        headwordLabel.textContent = &#x27;字頭〖重文〗(旁注){附存}&#x27;;
+        const headwordValue = document.createElement(&#x27;span&#x27;);
+        headwordValue.className = &#x27;shuowen-field-value&#x27;;
+        headwordValue.textContent = record.swmVisibleText;
+        headword.append(headwordLabel, headwordValue);
         row.append(headword);
 
         for (const [field, label, version] of SWM_COLUMNS) {
           const cell = document.createElement(&#x27;td&#x27;);
+          const fieldLabel = document.createElement(&#x27;span&#x27;);
+          fieldLabel.className = &#x27;shuowen-field-label&#x27;;
+          fieldLabel.textContent = label;
+          const fieldValue = document.createElement(&#x27;span&#x27;);
+          fieldValue.className = &#x27;shuowen-field-value&#x27;;
+          cell.append(fieldLabel, fieldValue);
 
           for (const part of swmPageParts(record[field])) {
             if (part.page === null) {
-              cell.append(document.createTextNode(part.text));
+              fieldValue.append(document.createTextNode(part.text));
               continue;
             }
 
@@ -2349,7 +2362,7 @@ loadData();
             link.rel = &#x27;noopener noreferrer&#x27;;
             link.textContent = part.text;
 
-            cell.append(link);
+            fieldValue.append(link);
           }
 
           row.append(cell);
@@ -3187,7 +3200,7 @@ loadData();
       zi.querySelectorAll(&#x27;.zit-graph-controls&#x27;).forEach(node =&gt; node.remove());
       for (const hint of zi.querySelectorAll(&#x27;.zit-muted&#x27;)) {
         if (hint.textContent.startsWith(&#x27;點選圖中的字&#x27;)) {
-          hint.textContent = &#x27;可橫向捲動檢視圖譜。&#x27;;
+          hint.textContent = &#x27;圖譜會依區塊寬度自動縮放。&#x27;;
         }
       }
     }
@@ -3353,13 +3366,11 @@ loadData();
 (() =&gt; {
   &#x27;use strict&#x27;;
 
-  const ignored = &#x27;button,input,select,textarea,a,[data-book-url],summary,[role=&quot;button&quot;],dialog,#character-copy-status&#x27;;
+  const ignored = &#x27;button,input,select,textarea,a,[data-book-url],summary,[role=&quot;button&quot;],dialog&#x27;;
   const segmenter = typeof Intl.Segmenter === &#x27;function&#x27;
     ? new Intl.Segmenter(&#x27;zh-Hant-TW&#x27;, { granularity: &#x27;grapheme&#x27; })
     : null;
   let gesture = null;
-  let feedback = null;
-  let feedbackTimer = null;
   let copyVersion = 0;
 
   function segments(text) {
@@ -3456,21 +3467,6 @@ loadData();
     return copied;
   }
 
-  function showFeedback(message) {
-    if (!feedback) {
-      feedback = document.createElement(&#x27;div&#x27;);
-      feedback.id = &#x27;character-copy-status&#x27;;
-      feedback.setAttribute(&#x27;role&#x27;, &#x27;status&#x27;);
-      feedback.setAttribute(&#x27;aria-live&#x27;, &#x27;polite&#x27;);
-      feedback.style.cssText = &#x27;position:fixed;right:12px;bottom:12px;z-index:10000;max-width:calc(100% - 24px);padding:5px 9px;border:1px solid #bbb;border-radius:4px;background:Canvas;color:CanvasText;font-size:14px;overflow-wrap:anywhere;pointer-events:none&#x27;;
-      document.body.append(feedback);
-    }
-    feedback.textContent = message;
-    feedback.hidden = false;
-    clearTimeout(feedbackTimer);
-    feedbackTimer = setTimeout(() =&gt; { feedback.hidden = true; }, 1800);
-  }
-
   async function copyCharacter(text) {
     const version = ++copyVersion;
     // 先同步說文區的內部剪貼簿；系統複製仍在本次點擊事件內執行。
@@ -3487,7 +3483,6 @@ loadData();
     if (version !== copyVersion) return;
     if (!systemCopied) systemCopied = legacyCopy(text);
     window.parent.postMessage({ type: &#x27;xungu-copy-character&#x27;, text, systemCopied }, &#x27;*&#x27;);
-    showFeedback((systemCopied ? &#x27;已複製：&#x27; : &#x27;已複製到網頁內部剪貼簿：&#x27;) + text);
   }
 
   document.addEventListener(&#x27;pointerdown&#x27;, event =&gt; {
@@ -3516,6 +3511,107 @@ loadData();
 })();
 
 &lt;/script&gt;
+
+&lt;style&gt;
+  /* 訓詁整區依可用寬度排版，各項內容只需上下捲動。 */
+  html, body {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
+  body { touch-action: pan-y pinch-zoom; }
+  main, .pane, .content, .bar, .table-wrap,
+  #ziResults, #ziResults .zit-body, #ziResults .zit-section,
+  #ziResults .zit-tree ul, #ziResults .zit-tree li {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .content, .table-wrap { overflow-x: visible; }
+  .bar &gt; *, #ziResults select, #ziResults .zit-char {
+    min-width: 0;
+    max-width: 100%;
+  }
+  #ziResults .zit-heading { flex-wrap: wrap; }
+  #ziResults .zit-char { white-space: normal; overflow-wrap: anywhere; }
+  #ziResults .zit-tree .zit-char { padding-inline: min(5px, 2%); }
+  #ziResults .zit-tree ul ul ul ul ul {
+    padding-left: 0;
+    padding-inline-start: 0;
+    border-left: 0;
+  }
+  #ziResults table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    table-layout: fixed;
+  }
+  #ziResults table colgroup { display: none; }
+  #ziResults table thead, #ziResults table tbody, #ziResults table tfoot {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+  #ziResults table tr {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+  #ziResults th, #ziResults td {
+    display: block;
+    flex: 1 1 120px;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #ziResults .zit-gallery-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(74px, 100%), 1fr));
+  }
+  #ziResults img { max-width: 100%; object-fit: contain; }
+  .zit-image-dialog { min-width: 0; overflow-x: clip; }
+  .zit-image-dialog img { max-width: 100%; }
+  #shuowenResults .shuowen-table,
+  #shuowenResults .shuowen-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  #shuowenResults .shuowen-table thead { display: none; }
+  #shuowenResults .shuowen-table tbody &gt; tr {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    margin-bottom: 12px;
+    border: 1px solid #ddd;
+  }
+  #shuowenResults .shuowen-table tbody &gt; tr &gt; th,
+  #shuowenResults .shuowen-table tbody &gt; tr &gt; td {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    border: 0;
+    border-bottom: 1px solid #ddd;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #shuowenResults .shuowen-table tbody &gt; tr &gt; :last-child { border-bottom: 0; }
+  .shuowen-field-label, .shuowen-field-value {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .shuowen-field-label { font-weight: 500; }
+  .shuowen-field-value button { max-width: 100%; overflow-wrap: anywhere; }
+&lt;/style&gt;
 &lt;/body&gt;
 &lt;/html&gt;
 "></iframe>
