@@ -21,11 +21,15 @@ header{flex-shrink:0;display:flex;flex-direction:column;min-width:0}
 main{flex:1;min-width:0;min-height:0;overflow-x:auto;overflow-y:auto;position:relative;overscroll-behavior:contain;overflow-anchor:none}
 #sheng-results{height:25%;flex:0 0 25%;min-width:0;min-height:0;overflow-x:auto;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none}
 footer{height:25%;flex-shrink:0;display:flex;min-width:0;min-height:0;overflow:hidden}
-#results{flex:0 0 auto;max-height:25vh;min-width:0;overflow-x:hidden;overflow-y:auto}
+#results{flex:0 0 auto;max-height:25vh;min-width:0;overflow:auto}
 #mozi2-scroll{flex:0 0 auto;width:6ic;min-width:6ic;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none}
 #mozi,#cfa,#sheng,#mozi2{table-layout:fixed;border-collapse:collapse;border-spacing:0;font-size:inherit}
 #mozi,#cfa,#sheng{width:100%}
-#cfa{min-height:100%}
+#cfa{--jump-width:1.5ic;min-height:100%;min-width:calc(var(--w1) + var(--w2) + var(--w3) + var(--w4) + var(--w5) + var(--w6) + 1ic + var(--jump-width))}
+#cfa col:nth-child(8){width:var(--jump-width)}
+#cfa td:nth-child(8){position:sticky;right:0;text-align:center;background:Canvas}
+#cfa .jump-to-source{min-width:1.3ic;min-height:1.4ic;padding:0;border:1px solid currentColor;border-radius:.15em;cursor:pointer}
+#cfa .jump-to-source:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 #mozi2{width:6ic}
 :is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(1){width:var(--w1)}
 :is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(2){width:var(--w2)}
@@ -95,7 +99,7 @@ body:not(.ready)>header,body:not(.ready)>#results,body:not(.ready)>main,body:not
  <div id="header-chars"><div id="cp" class="char-list"></div><div id="bg" class="char-list"></div><div id="diff" class="char-list"></div></div>
 </header>
 <div id="results">
- <table id="cfa"><colgroup><col><col><col><col><col><col><col></colgroup><tbody></tbody></table>
+ <table id="cfa"><colgroup><col><col><col><col><col><col><col><col></colgroup><tbody></tbody></table>
 </div>
 <main id="viewport">
  <table id="mozi"><colgroup><col><col><col><col><col><col><col></colgroup><tbody></tbody></table>
@@ -258,8 +262,13 @@ const encode=s=>{
 async function copy(s){
  if(!s)return;
  clipboard=s;
- try{await navigator.clipboard.writeText(s);}catch(e){console.error(e);}
- status('已複製：'+s);
+ try{
+  await navigator.clipboard.writeText(s);
+  status('已複製：'+s);
+ }catch(e){
+  console.error(e);
+  status('已複製到網頁內部剪貼簿：'+s);
+ }
 }
 async function paste(){
  try{return first(await navigator.clipboard.readText());}
@@ -354,9 +363,14 @@ async function pasteSystem(b){
  const p=await paste();
  if(p)writeButton(b,p);
 }
+function applyLongPress(b){
+ if(buttonInfo(b).value)clearValue(b);
+ else pasteInternal(b);
+}
 const LONG_PRESS=500;
 const MOVE_LIMIT=10;
 let activePress=null;
+let lastEditPointerType='';
 function cancelPress(){
  if(!activePress)return;
  clearTimeout(activePress.timer);
@@ -364,15 +378,17 @@ function cancelPress(){
 }
 document.addEventListener('pointerdown',e=>{
  const b=e.target.closest('button[data-edit]');
- if(!b||e.button!==0||!e.isPrimary)return;
+ if(!b)return;
+ lastEditPointerType=e.pointerType;
+ if(e.button!==0||!e.isPrimary)return;
+ if(apple&&e.pointerType==='mouse'&&e.ctrlKey)return;
  cancelPress();
  const p={button:b,pointerId:e.pointerId,x:e.clientX,y:e.clientY,longPressed:false,timer:null};
  activePress=p;
  p.timer=setTimeout(()=>{
   if(activePress!==p)return;
   p.longPressed=true;
-  if(buttonInfo(b).value)clearValue(b);
-  else pasteInternal(b);
+  applyLongPress(b);
  },LONG_PRESS);
 });
 document.addEventListener('pointermove',e=>{
@@ -398,12 +414,20 @@ document.addEventListener('click',e=>{
  if(!b)return;
  if(b.dataset.edit!==undefined){e.preventDefault();return;}
  if(b.dataset.copy!==undefined){
-  if(b.closest('#header-chars,#shw'))searchSecondColumn(b.dataset.copy);
+  if(b.closest('#shw'))searchSecondColumn(b.dataset.copy);
   else copy(b.dataset.copy);
  }
 });
 document.addEventListener('contextmenu',e=>{
- if(e.target.closest('button[data-edit]'))e.preventDefault();
+ const b=e.target.closest('button[data-edit]');
+ if(!b)return;
+ e.preventDefault();
+ // 部分瀏覽器的 contextmenu 沒有 pointerType，沿用按下時的輸入方式。
+ const pointerType=e.pointerType||lastEditPointerType;
+ if(pointerType&&pointerType!=='mouse')return;
+ if(e.button!==2&&!(apple&&e.ctrlKey))return;
+ cancelPress();
+ applyLongPress(b);
 });
 function createMainRow(index){
  const data=mainData[index];
@@ -473,9 +497,8 @@ function createSpacer(height){
  td.style.minHeight=Math.max(0,height)+'px';
  return tr;
 }
-function renderVisible(force=false){
+function renderVisible(force=false,scrollTop=viewport.scrollTop){
  if(!loaded)return;
- const scrollTop=viewport.scrollTop;
  const viewportHeight=viewport.clientHeight;
  const firstVisible=heightTree.findIndex(scrollTop);
  const lastVisible=heightTree.findIndex(scrollTop+viewportHeight);
@@ -521,10 +544,16 @@ function refreshVisibleRow(index){
 function jumpToRow(index){
  if(index<0||index>=mainData.length)return;
  highlightedIndex=index;
- const top=heightTree.prefix(index);
- const height=heightTree.heights[index];
- viewport.scrollTop=Math.max(0,top-(viewport.clientHeight-height)/2);
- renderVisible(true);
+ // 先顯示目標附近的行並量出實際高度，避免長釋文把目標擠出視窗。
+ renderVisible(true,heightTree.prefix(index));
+ for(const row of mainBody.querySelectorAll('tr.data-row')){
+  const rowIndex=Number(row.dataset.index);
+  heightTree.update(rowIndex,row.getBoundingClientRect().height);
+  measurementChanges.delete(rowIndex);
+ }
+ const margin=Math.max(0,(viewport.clientHeight-heightTree.heights[index])/2);
+ viewport.scrollTop=Math.max(0,heightTree.prefix(index)-margin);
+ renderVisible();
  status(`已跳至第 ${index+1} 行`);
 }
 function jumpToExtraRow(index){
@@ -641,7 +670,7 @@ function searchColumn(columns,includeExtra=false){
  renderSearchResults(0);
  status(`找到 ${searchMatches.length} 行`);
 }
-function createSearchRow(kind,index){
+function createSearchRow(kind,index,body){
  const edit=kind==='extra'?extraData[index]:mainData[index].edit;
  const seal=kind==='extra'?['','','']:mainData[index].seal;
  const tr=document.createElement('tr');
@@ -654,12 +683,22 @@ function createSearchRow(kind,index){
  }
  updateFirst(tr,edit);
  for(let j=0;j<3;j++)charButtons(tr.insertCell(),seal[j]||'');
+ if(body===searchBody){
+  const jump=document.createElement('button');
+  jump.type='button';
+  jump.className='jump-to-source';
+  jump.textContent='跳';
+  jump.title=`跳至 ${kind==='extra'?'mozi2':'mozi'} 第 ${index+1} 行`;
+  jump.setAttribute('aria-label',jump.title);
+  jump.addEventListener('click',()=>jumpToMatch({kind,index}));
+  tr.insertCell().appendChild(jump);
+ }
  return tr;
 }
 function refreshSearchRow(kind,index){
  for(const body of [searchBody,shengBody]){
   for(const tr of body.querySelectorAll(`tr[data-kind="${kind}"][data-index="${index}"]`)){
-   tr.replaceWith(createSearchRow(kind,index));
+   tr.replaceWith(createSearchRow(kind,index,body));
   }
  }
 }
@@ -682,12 +721,12 @@ function renderSearchResults(offset,body=searchBody,matches=searchMatches,pageSi
  const end=Math.min(offset+pageSize,matches.length);
  for(let k=offset;k<end;k++){
   const {kind,index}=matches[k];
-  fragment.appendChild(createSearchRow(kind,index));
+  fragment.appendChild(createSearchRow(kind,index,body));
  }
  if(end<matches.length){
   const tr=document.createElement('tr');
   const td=tr.insertCell();
-  td.colSpan=7;
+  td.colSpan=body===searchBody?8:7;
   const b=document.createElement('button');
   b.type='button';
   b.textContent=`更多（${end} / ${matches.length}）`;
