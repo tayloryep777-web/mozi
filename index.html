@@ -2,14 +2,16 @@
 <html lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="mozi-xungu-revision" content="20261204-7">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes">
+  <meta name="mozi-xungu-revision" content="20261204-9">
   <title>說文解字</title>
   <style>
     * { box-sizing: border-box; }
-    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+    html, body { margin: 0; width: 100%; height: 100%; touch-action: auto; overscroll-behavior: auto; }
+    html { overflow: auto; }
     body {
       display: grid;
+      overflow: visible;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr);
       height: 100vh;
@@ -17,6 +19,7 @@
     }
     iframe {
       display: block;
+      touch-action: auto;
       width: 100%;
       height: 100%;
       min-width: 0;
@@ -25,6 +28,141 @@
     }
     #xungu-pane { border-left: 1px solid #ccc; }
   </style>
+<script>
+(() => {
+  'use strict';
+
+  function createGuard() {
+    const participants = new Map();
+    const pinching = new Set();
+    const cooldown = 350;
+    let multiTouch = false;
+    let quietUntil = 0;
+
+    function totals() {
+      let pointers = 0;
+      let touches = 0;
+      let active = 0;
+      for (const state of participants.values()) {
+        pointers += state.pointers.size;
+        touches += state.touches;
+        active += Math.max(state.pointers.size, state.touches);
+      }
+      // Pointer Events 與 Touch Events 代表同一批手指，不重複計算。
+      return { pointers, touches, active };
+    }
+
+    function cancelActions() {
+      for (const view of participants.keys()) {
+        view.dispatchEvent(new view.Event('mozi-multitouch'));
+      }
+    }
+
+    function beginMultiTouch() {
+      if (multiTouch) return;
+      multiTouch = true;
+      cancelActions();
+    }
+
+    function refresh() {
+      const count = totals();
+      if (count.active > 1 || pinching.size) {
+        beginMultiTouch();
+      }
+      // 第一根手指離開時仍保持鎖定，最後一根離開後才進入短暫保護期。
+      if (multiTouch && count.active === 0 && pinching.size === 0) {
+        multiTouch = false;
+        quietUntil = Math.max(quietUntil, Date.now() + cooldown);
+      }
+    }
+
+    function blocked() {
+      return multiTouch || pinching.size > 0 || Date.now() < quietUntil;
+    }
+
+    function attach(view) {
+      if (participants.has(view)) return;
+      const state = { pointers: new Set(), touches: 0 };
+      participants.set(view, state);
+      const doc = view.document;
+      const passiveCapture = { capture: true, passive: true };
+
+      doc.addEventListener('pointerdown', event => {
+        if (event.pointerType !== 'touch') return;
+        // 全部手指離開後的新單指操作，可立即恢復正常點擊。
+        if (!multiTouch && !pinching.size && totals().active === 0 && event.isPrimary) {
+          quietUntil = 0;
+        }
+        state.pointers.add(event.pointerId);
+        if (!event.isPrimary) beginMultiTouch();
+        refresh();
+      }, passiveCapture);
+
+      function releasePointer(event) {
+        if (event.pointerType === 'touch') {
+          state.pointers.delete(event.pointerId);
+          refresh();
+        }
+        // 說文區在 pointerup 執行複製，因此須在捕捉階段先攔截。
+        if (blocked()) event.stopImmediatePropagation();
+      }
+      doc.addEventListener('pointerup', releasePointer, passiveCapture);
+      doc.addEventListener('pointercancel', releasePointer, passiveCapture);
+
+      function updateTouches(event) {
+        state.touches = Array.from(event.touches || []).filter(touch =>
+          touch.target === doc || touch.target?.ownerDocument === doc
+        ).length;
+        refresh();
+      }
+      for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+        doc.addEventListener(type, updateTouches, passiveCapture);
+      }
+
+      doc.addEventListener('gesturestart', () => {
+        pinching.add(view);
+        refresh();
+      }, passiveCapture);
+      doc.addEventListener('gestureend', () => {
+        pinching.delete(view);
+        refresh();
+      }, passiveCapture);
+      doc.addEventListener('wheel', event => {
+        if (!event.ctrlKey) return;
+        // 部分瀏覽器以 Ctrl+wheel 表示觸控板捏合；保留原生縮放。
+        quietUntil = Math.max(quietUntil, Date.now() + cooldown);
+        cancelActions();
+      }, passiveCapture);
+
+      doc.addEventListener('click', event => {
+        if (!blocked()) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, { capture: true });
+
+      function reset() {
+        state.pointers.clear();
+        state.touches = 0;
+        pinching.delete(view);
+        refresh();
+      }
+      view.addEventListener('pagehide', reset);
+      doc.addEventListener('visibilitychange', () => {
+        if (doc.visibilityState === 'hidden') reset();
+      });
+    }
+
+    return { attach, blocked };
+  }
+
+  let guard = null;
+  try { guard = window.parent.__moziGestureGuard; } catch (_) {}
+  if (!guard) guard = createGuard();
+  window.__moziGestureGuard = guard;
+  guard.attach(window);
+})();
+
+</script>
 </head>
 <body>
   <iframe id="mozi-pane" title="說文解字（左半邊）"
@@ -34,13 +172,13 @@
 &lt;head&gt;
 &lt;base href=&quot;https://tayloryep777-web.github.io/mozi/&quot;&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
-&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,user-scalable=yes&quot;&gt;
 &lt;title&gt;說文解字&lt;/title&gt;
 &lt;style&gt;
 :root{--font-size:20pt;--shuowen:&quot;Shuo Wen CBDT&quot;;--font:&quot;TW-MOE-Std-Kai&quot;,&quot;Jigmo&quot;,&quot;Jigmo2&quot;,&quot;Jigmo3&quot;;--row-height:2ic;--w1:3ic;--w2:1ic;--w3:1ic;--w4:1ic;--w5:2ic;--w6:3ic;--grid-border:1px;--grid-color:#ccc}
 *{box-sizing:border-box}
-html{width:100%;height:100%;overflow:hidden}
-body{margin:0;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;font:var(--font-size) var(--font)}
+html{width:100%;height:100%;overflow:hidden;touch-action:auto;overscroll-behavior:auto}
+body{touch-action:auto;overscroll-behavior:auto;margin:0;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;font:var(--font-size) var(--font)}
 button,input,progress{font:inherit}
 button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:inherit}
 button:hover,button:active,button:focus{background:transparent}
@@ -50,11 +188,11 @@ header{flex-shrink:0;display:flex;flex-direction:column;min-width:0}
 #header-controls{display:flex;flex:1;align-items:center;min-width:0;white-space:nowrap;overflow-x:auto;overflow-y:hidden}
 #header-controls&gt;button,#header-controls&gt;input{flex-shrink:0}
 #header-counts{display:flex;flex:none;gap:1ic;margin-inline-start:auto;white-space:nowrap}
-main{flex:1;min-width:0;min-height:0;overflow-x:auto;overflow-y:auto;position:relative;overscroll-behavior:contain;overflow-anchor:none}
-#sheng-results{height:25%;flex:0 0 25%;min-width:0;min-height:0;overflow-x:auto;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none}
+main{flex:1;min-width:0;min-height:0;overflow-x:auto;overflow-y:auto;position:relative;overscroll-behavior:auto;overflow-anchor:none}
+#sheng-results{height:25%;flex:0 0 25%;min-width:0;min-height:0;overflow-x:auto;overflow-y:auto;overscroll-behavior:auto;overflow-anchor:none}
 footer{height:25%;flex-shrink:0;display:flex;min-width:0;min-height:0;overflow:hidden}
 #results{flex:0 0 auto;max-height:25vh;min-width:0;overflow:auto}
-#mozi2-scroll{flex:0 0 auto;width:calc(6ic + 5 * var(--grid-border));min-width:calc(6ic + 5 * var(--grid-border));min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none}
+#mozi2-scroll{flex:0 0 auto;width:calc(6ic + 5 * var(--grid-border));min-width:calc(6ic + 5 * var(--grid-border));min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:auto;overflow-anchor:none}
 #mozi,#cfa,#sheng,#mozi2{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:inherit;border-top:var(--grid-border) solid var(--grid-color);border-left:var(--grid-border) solid var(--grid-color)}
 #mozi,#cfa,#sheng{width:100%;min-width:calc(var(--w1) + var(--w2) + var(--w3) + var(--w4) + var(--w5) + var(--w6) + 1ic + 8 * var(--grid-border))}
 #cfa{--jump-width:1.5ic;min-height:100%;min-width:calc(var(--w1) + var(--w2) + var(--w3) + var(--w4) + var(--w5) + var(--w6) + 1ic + var(--jump-width) + 9 * var(--grid-border))}
@@ -82,10 +220,10 @@ footer{height:25%;flex-shrink:0;display:flex;min-width:0;min-height:0;overflow:h
 #cf,#replace-char{min-width:2ic}
 #mozi2 tr[data-add] td{text-align:center}
 #mozi2 tr[data-add] button{display:block;width:100%;font:inherit}
-.char-list{min-width:0;min-height:0;margin:0;overflow-x:hidden;overflow-y:auto;overflow-wrap:anywhere;word-break:break-word;overscroll-behavior:contain;font:inherit}
+.char-list{min-width:0;min-height:0;margin:0;overflow-x:hidden;overflow-y:auto;overflow-wrap:anywhere;word-break:break-word;overscroll-behavior:auto;font:inherit}
 #header-chars{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);min-width:0;min-height:1lh}
-#header-chars .char-list{display:flex;flex-wrap:nowrap;align-items:center;white-space:nowrap;overflow-x:auto;overflow-y:hidden;overflow-wrap:normal;word-break:normal;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
-#header-chars .char{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;word-break:normal;touch-action:pan-x pan-y}
+#header-chars .char-list{display:flex;flex-wrap:nowrap;align-items:center;white-space:nowrap;overflow-x:auto;overflow-y:hidden;overflow-wrap:normal;word-break:normal;overscroll-behavior-x:auto;touch-action:pan-x pan-y pinch-zoom}
+#header-chars .char{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;word-break:normal;touch-action:pan-x pan-y pinch-zoom}
 #cp{padding-inline-end:1ic}
 #shw,#zgn{flex:1 1 0}
 #token{width:1ic;max-width:100%;font:inherit;border:0;outline:none}
@@ -110,6 +248,141 @@ body&gt;header,#results,#viewport,#sheng-results,body&gt;footer{border:var(--gri
 #mozi2-scroll,#shw,#zgn{border:var(--grid-border) solid var(--grid-color)}
 #mozi2-scroll{width:calc(6ic + 7 * var(--grid-border));min-width:calc(6ic + 7 * var(--grid-border))}
 &lt;/style&gt;
+&lt;script&gt;
+(() =&gt; {
+  &#x27;use strict&#x27;;
+
+  function createGuard() {
+    const participants = new Map();
+    const pinching = new Set();
+    const cooldown = 350;
+    let multiTouch = false;
+    let quietUntil = 0;
+
+    function totals() {
+      let pointers = 0;
+      let touches = 0;
+      let active = 0;
+      for (const state of participants.values()) {
+        pointers += state.pointers.size;
+        touches += state.touches;
+        active += Math.max(state.pointers.size, state.touches);
+      }
+      // Pointer Events 與 Touch Events 代表同一批手指，不重複計算。
+      return { pointers, touches, active };
+    }
+
+    function cancelActions() {
+      for (const view of participants.keys()) {
+        view.dispatchEvent(new view.Event(&#x27;mozi-multitouch&#x27;));
+      }
+    }
+
+    function beginMultiTouch() {
+      if (multiTouch) return;
+      multiTouch = true;
+      cancelActions();
+    }
+
+    function refresh() {
+      const count = totals();
+      if (count.active &gt; 1 || pinching.size) {
+        beginMultiTouch();
+      }
+      // 第一根手指離開時仍保持鎖定，最後一根離開後才進入短暫保護期。
+      if (multiTouch &amp;&amp; count.active === 0 &amp;&amp; pinching.size === 0) {
+        multiTouch = false;
+        quietUntil = Math.max(quietUntil, Date.now() + cooldown);
+      }
+    }
+
+    function blocked() {
+      return multiTouch || pinching.size &gt; 0 || Date.now() &lt; quietUntil;
+    }
+
+    function attach(view) {
+      if (participants.has(view)) return;
+      const state = { pointers: new Set(), touches: 0 };
+      participants.set(view, state);
+      const doc = view.document;
+      const passiveCapture = { capture: true, passive: true };
+
+      doc.addEventListener(&#x27;pointerdown&#x27;, event =&gt; {
+        if (event.pointerType !== &#x27;touch&#x27;) return;
+        // 全部手指離開後的新單指操作，可立即恢復正常點擊。
+        if (!multiTouch &amp;&amp; !pinching.size &amp;&amp; totals().active === 0 &amp;&amp; event.isPrimary) {
+          quietUntil = 0;
+        }
+        state.pointers.add(event.pointerId);
+        if (!event.isPrimary) beginMultiTouch();
+        refresh();
+      }, passiveCapture);
+
+      function releasePointer(event) {
+        if (event.pointerType === &#x27;touch&#x27;) {
+          state.pointers.delete(event.pointerId);
+          refresh();
+        }
+        // 說文區在 pointerup 執行複製，因此須在捕捉階段先攔截。
+        if (blocked()) event.stopImmediatePropagation();
+      }
+      doc.addEventListener(&#x27;pointerup&#x27;, releasePointer, passiveCapture);
+      doc.addEventListener(&#x27;pointercancel&#x27;, releasePointer, passiveCapture);
+
+      function updateTouches(event) {
+        state.touches = Array.from(event.touches || []).filter(touch =&gt;
+          touch.target === doc || touch.target?.ownerDocument === doc
+        ).length;
+        refresh();
+      }
+      for (const type of [&#x27;touchstart&#x27;, &#x27;touchmove&#x27;, &#x27;touchend&#x27;, &#x27;touchcancel&#x27;]) {
+        doc.addEventListener(type, updateTouches, passiveCapture);
+      }
+
+      doc.addEventListener(&#x27;gesturestart&#x27;, () =&gt; {
+        pinching.add(view);
+        refresh();
+      }, passiveCapture);
+      doc.addEventListener(&#x27;gestureend&#x27;, () =&gt; {
+        pinching.delete(view);
+        refresh();
+      }, passiveCapture);
+      doc.addEventListener(&#x27;wheel&#x27;, event =&gt; {
+        if (!event.ctrlKey) return;
+        // 部分瀏覽器以 Ctrl+wheel 表示觸控板捏合；保留原生縮放。
+        quietUntil = Math.max(quietUntil, Date.now() + cooldown);
+        cancelActions();
+      }, passiveCapture);
+
+      doc.addEventListener(&#x27;click&#x27;, event =&gt; {
+        if (!blocked()) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, { capture: true });
+
+      function reset() {
+        state.pointers.clear();
+        state.touches = 0;
+        pinching.delete(view);
+        refresh();
+      }
+      view.addEventListener(&#x27;pagehide&#x27;, reset);
+      doc.addEventListener(&#x27;visibilitychange&#x27;, () =&gt; {
+        if (doc.visibilityState === &#x27;hidden&#x27;) reset();
+      });
+    }
+
+    return { attach, blocked };
+  }
+
+  let guard = null;
+  try { guard = window.parent.__moziGestureGuard; } catch (_) {}
+  if (!guard) guard = createGuard();
+  window.__moziGestureGuard = guard;
+  guard.attach(window);
+})();
+
+&lt;/script&gt;
 &lt;/head&gt;
 &lt;body&gt;
 &lt;div id=&quot;loading&quot; role=&quot;status&quot; aria-live=&quot;polite&quot;&gt;
@@ -427,7 +700,10 @@ function cancelPress(){
  clearTimeout(activePress.timer);
  activePress=null;
 }
+window.addEventListener(&#x27;mozi-multitouch&#x27;,cancelPress);
 document.addEventListener(&#x27;pointerdown&#x27;,e=&gt;{
+ if(window.__moziGestureGuard?.blocked()){cancelPress();return;}
+ if(e.pointerType===&#x27;touch&#x27;&amp;&amp;!e.isPrimary){cancelPress();return;}
  const b=e.target.closest(&#x27;button[data-edit]&#x27;);
  if(!b)return;
  lastEditPointerType=e.pointerType;
@@ -448,6 +724,7 @@ document.addEventListener(&#x27;pointermove&#x27;,e=&gt;{
  if(Math.hypot(e.clientX-p.x,e.clientY-p.y)&gt;MOVE_LIMIT)cancelPress();
 });
 document.addEventListener(&#x27;pointerup&#x27;,e=&gt;{
+ if(window.__moziGestureGuard?.blocked()){cancelPress();return;}
  const p=activePress;
  if(!p||p.pointerId!==e.pointerId)return;
  clearTimeout(p.timer);
@@ -826,6 +1103,7 @@ $(&#x27;xungu-search&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;{
 });
 for(const list of document.querySelectorAll(&#x27;#header-chars .char-list&#x27;)){
  list.addEventListener(&#x27;wheel&#x27;,event=&gt;{
+  if(Math.max(window.parent.visualViewport?.scale||1,window.visualViewport?.scale||1)&gt;1.01)return;
   if(event.ctrlKey||event.metaKey||event.shiftKey||Math.abs(event.deltaX)&gt;=Math.abs(event.deltaY)||list.scrollWidth&lt;=list.clientWidth)return;
   const before=list.scrollLeft;
   const unit=event.deltaMode===1?parseFloat(getComputedStyle(list).fontSize):event.deltaMode===2?list.clientWidth:1;
@@ -1100,7 +1378,7 @@ loadData();
 &lt;base href=&quot;https://tayloryep777-web.github.io/mozi/&quot;&gt;
   &lt;meta charset=&quot;UTF-8&quot;&gt;
   &lt;meta name=&quot;xungu-version&quot; content=&quot;2026-12-04-zi-sections&quot;&gt;
-  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0, user-scalable=yes&quot;&gt;
   &lt;title&gt;訓詁與說文查詢&lt;/title&gt;
   &lt;style&gt;
     :root { --mozi-font: &quot;TW-MOE-Std-Kai&quot;, &quot;Jigmo&quot;, &quot;Jigmo2&quot;, &quot;Jigmo3&quot;; }
@@ -1263,6 +1541,141 @@ loadData();
       }
     }
   &lt;/style&gt;
+&lt;script&gt;
+(() =&gt; {
+  &#x27;use strict&#x27;;
+
+  function createGuard() {
+    const participants = new Map();
+    const pinching = new Set();
+    const cooldown = 350;
+    let multiTouch = false;
+    let quietUntil = 0;
+
+    function totals() {
+      let pointers = 0;
+      let touches = 0;
+      let active = 0;
+      for (const state of participants.values()) {
+        pointers += state.pointers.size;
+        touches += state.touches;
+        active += Math.max(state.pointers.size, state.touches);
+      }
+      // Pointer Events 與 Touch Events 代表同一批手指，不重複計算。
+      return { pointers, touches, active };
+    }
+
+    function cancelActions() {
+      for (const view of participants.keys()) {
+        view.dispatchEvent(new view.Event(&#x27;mozi-multitouch&#x27;));
+      }
+    }
+
+    function beginMultiTouch() {
+      if (multiTouch) return;
+      multiTouch = true;
+      cancelActions();
+    }
+
+    function refresh() {
+      const count = totals();
+      if (count.active &gt; 1 || pinching.size) {
+        beginMultiTouch();
+      }
+      // 第一根手指離開時仍保持鎖定，最後一根離開後才進入短暫保護期。
+      if (multiTouch &amp;&amp; count.active === 0 &amp;&amp; pinching.size === 0) {
+        multiTouch = false;
+        quietUntil = Math.max(quietUntil, Date.now() + cooldown);
+      }
+    }
+
+    function blocked() {
+      return multiTouch || pinching.size &gt; 0 || Date.now() &lt; quietUntil;
+    }
+
+    function attach(view) {
+      if (participants.has(view)) return;
+      const state = { pointers: new Set(), touches: 0 };
+      participants.set(view, state);
+      const doc = view.document;
+      const passiveCapture = { capture: true, passive: true };
+
+      doc.addEventListener(&#x27;pointerdown&#x27;, event =&gt; {
+        if (event.pointerType !== &#x27;touch&#x27;) return;
+        // 全部手指離開後的新單指操作，可立即恢復正常點擊。
+        if (!multiTouch &amp;&amp; !pinching.size &amp;&amp; totals().active === 0 &amp;&amp; event.isPrimary) {
+          quietUntil = 0;
+        }
+        state.pointers.add(event.pointerId);
+        if (!event.isPrimary) beginMultiTouch();
+        refresh();
+      }, passiveCapture);
+
+      function releasePointer(event) {
+        if (event.pointerType === &#x27;touch&#x27;) {
+          state.pointers.delete(event.pointerId);
+          refresh();
+        }
+        // 說文區在 pointerup 執行複製，因此須在捕捉階段先攔截。
+        if (blocked()) event.stopImmediatePropagation();
+      }
+      doc.addEventListener(&#x27;pointerup&#x27;, releasePointer, passiveCapture);
+      doc.addEventListener(&#x27;pointercancel&#x27;, releasePointer, passiveCapture);
+
+      function updateTouches(event) {
+        state.touches = Array.from(event.touches || []).filter(touch =&gt;
+          touch.target === doc || touch.target?.ownerDocument === doc
+        ).length;
+        refresh();
+      }
+      for (const type of [&#x27;touchstart&#x27;, &#x27;touchmove&#x27;, &#x27;touchend&#x27;, &#x27;touchcancel&#x27;]) {
+        doc.addEventListener(type, updateTouches, passiveCapture);
+      }
+
+      doc.addEventListener(&#x27;gesturestart&#x27;, () =&gt; {
+        pinching.add(view);
+        refresh();
+      }, passiveCapture);
+      doc.addEventListener(&#x27;gestureend&#x27;, () =&gt; {
+        pinching.delete(view);
+        refresh();
+      }, passiveCapture);
+      doc.addEventListener(&#x27;wheel&#x27;, event =&gt; {
+        if (!event.ctrlKey) return;
+        // 部分瀏覽器以 Ctrl+wheel 表示觸控板捏合；保留原生縮放。
+        quietUntil = Math.max(quietUntil, Date.now() + cooldown);
+        cancelActions();
+      }, passiveCapture);
+
+      doc.addEventListener(&#x27;click&#x27;, event =&gt; {
+        if (!blocked()) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, { capture: true });
+
+      function reset() {
+        state.pointers.clear();
+        state.touches = 0;
+        pinching.delete(view);
+        refresh();
+      }
+      view.addEventListener(&#x27;pagehide&#x27;, reset);
+      doc.addEventListener(&#x27;visibilitychange&#x27;, () =&gt; {
+        if (doc.visibilityState === &#x27;hidden&#x27;) reset();
+      });
+    }
+
+    return { attach, blocked };
+  }
+
+  let guard = null;
+  try { guard = window.parent.__moziGestureGuard; } catch (_) {}
+  if (!guard) guard = createGuard();
+  window.__moziGestureGuard = guard;
+  guard.attach(window);
+})();
+
+&lt;/script&gt;
 &lt;/head&gt;
 &lt;body&gt;
 
@@ -3485,7 +3898,9 @@ loadData();
     window.parent.postMessage({ type: &#x27;xungu-copy-character&#x27;, text, systemCopied }, &#x27;*&#x27;);
   }
 
+  window.addEventListener(&#x27;mozi-multitouch&#x27;, () =&gt; { gesture = { moved: true }; });
   document.addEventListener(&#x27;pointerdown&#x27;, event =&gt; {
+    if (window.__moziGestureGuard?.blocked()) { gesture = { moved: true }; return; }
     gesture = event.isPrimary &amp;&amp; event.button === 0
       ? { x: event.clientX, y: event.clientY, pointerId: event.pointerId, moved: false }
       : null;
@@ -3498,6 +3913,7 @@ loadData();
   }, { passive: true });
   document.addEventListener(&#x27;pointercancel&#x27;, () =&gt; { gesture = { moved: true }; });
   document.addEventListener(&#x27;click&#x27;, async event =&gt; {
+    if (window.__moziGestureGuard?.blocked()) { gesture = null; return; }
     const moved = gesture?.moved;
     gesture = null;
     const target = event.target;
@@ -3513,15 +3929,15 @@ loadData();
 &lt;/script&gt;
 
 &lt;style&gt;
-  /* 訓詁整區依可用寬度排版，各項內容只需上下捲動。 */
+  /* 訓詁依可用寬度排版，保留整頁縮放與雙向滑動。 */
   html, body {
     width: 100%;
     min-width: 0;
     max-width: 100%;
-    overflow-x: clip;
-    overscroll-behavior-x: none;
+    overflow-x: auto;
+    overscroll-behavior: auto;
   }
-  body { touch-action: pan-y pinch-zoom; }
+  html, body { touch-action: auto; }
   main, .pane, .content, .bar, .table-wrap,
   #ziResults, #ziResults .zit-body, #ziResults .zit-section,
   #ziResults .zit-tree ul, #ziResults .zit-tree li {
@@ -3573,7 +3989,7 @@ loadData();
     grid-template-columns: repeat(auto-fill, minmax(min(74px, 100%), 1fr));
   }
   #ziResults img { max-width: 100%; object-fit: contain; }
-  .zit-image-dialog { min-width: 0; overflow-x: clip; }
+  .zit-image-dialog { min-width: 0; overflow-x: auto; }
   .zit-image-dialog img { max-width: 100%; }
   #shuowenResults .shuowen-table,
   #shuowenResults .shuowen-table tbody {
