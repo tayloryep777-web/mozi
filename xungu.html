@@ -3,276 +3,95 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>訓詁工具書查詢</title>
+  <title>訓詁與說文查詢</title>
   <style>
     * { box-sizing: border-box; }
-    [hidden] { display: none !important; }
     html, body { margin: 0; height: 100%; }
-
-    body {
-      display: flex;
-      flex-direction: column;
-      font-family: system-ui, sans-serif;
-      color: #222;
-      background: #fff;
-    }
-
-    header {
-      flex: 0 0 auto;
-      padding: 18px 16px;
-      border-bottom: 1px solid #ddd;
-    }
-
-    h1 {
-      margin: 0 0 12px;
-      font-size: 22px;
-      font-weight: 500;
-      text-align: center;
-    }
-
-    form {
-      max-width: 760px;
-      margin: auto;
-    }
-
-    .search-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    input[type="search"] {
-      flex: 1;
-      min-width: 0;
-      height: 44px;
-      padding: 0 12px;
-      font: inherit;
-      border: 1px solid #bbb;
-      border-radius: 8px;
-    }
-
-    button {
-      min-height: 44px;
-      padding: 0 16px;
-      font: inherit;
-      border: 1px solid #222;
-      border-radius: 8px;
-      background: #222;
-      color: white;
-      cursor: pointer;
-    }
-
-    button.secondary {
-      background: #fff;
-      color: #222;
-    }
-
-    .options {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px 16px;
-      margin-top: 12px;
-      font-size: 14px;
-    }
-
-    .options label {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    select {
-      padding: 4px;
-      font: inherit;
-    }
-
-    #status {
-      max-width: 760px;
-      margin: 12px auto 0;
-      font-size: 13px;
-      line-height: 1.6;
-      color: #666;
-    }
-
-    #hint {
-      flex: 1;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-      color: #777;
-      text-align: center;
-    }
-
-    #resultFrame {
-      flex: 1;
-      width: 100%;
-      min-height: 0;
-      border: 0;
-    }
-
-    :focus-visible {
-      outline: 3px solid #3478c9;
-      outline-offset: 2px;
-    }
-
-    @media (max-width: 540px) {
-      header { padding: 12px; }
-      h1 { font-size: 20px; }
-      .search-row { flex-wrap: wrap; }
-      input[type="search"] { flex-basis: 100%; }
-      .search-row button { flex: 1; }
-    }
+    body { display: flex; flex-direction: column; font-family: system-ui, sans-serif; color: #222; background: #fff; }
+    header { flex: 0 0 auto; padding: 14px 16px; border-bottom: 1px solid #ddd; }
+    h1 { margin: 0 0 10px; font-size: 22px; font-weight: 500; text-align: center; }
+    #searchForm { display: flex; gap: 10px; max-width: 600px; margin: auto; }
+    #searchInput { flex: 1; min-width: 0; height: 44px; padding: 0 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; }
+    button { cursor: pointer; font: inherit; }
+    #searchButton { height: 44px; padding: 0 20px; border: 0; border-radius: 8px; background: #222; color: #fff; font-size: 16px; }
+    main { flex: 1 0 600px; min-height: 600px; display: grid; grid-template-rows: minmax(150px, 1fr) minmax(180px, 1fr) minmax(240px, 2fr); }
+    .pane { min-height: 0; display: flex; flex-direction: column; border-bottom: 1px solid #ccc; }
+    .bar { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 5px 12px; background: #f5f5f5; font-size: 14px; }
+    .bar strong { font-weight: 500; }
+    .content { flex: 1 1 auto; min-height: 0; position: relative; }
+    iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+    .hint { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 16px; color: #777; background: #fff; text-align: center; }
+    [hidden] { display: none !important; }
+    @media (max-width: 480px) { header { padding: 10px 12px; } h1 { font-size: 20px; } .bar { padding: 5px 8px; gap: 6px; } }
   </style>
 </head>
 <body>
   <header>
     <h1>訓詁工具書查詢</h1>
-
-    <form
-      id="searchForm"
-      action="http://www.kaom.net/book_xungu8.php"
-      method="post"
-      target="resultFrame"
-      accept-charset="UTF-8"
-    >
-      <div class="search-row">
-        <input
-          id="searchInput"
-          type="search"
-          name="word"
-          placeholder="輸入漢字或詞語"
-          aria-label="漢字或詞語"
-          autocomplete="off"
-          maxlength="50"
-          required
-        >
-        <button type="submit" value="inline">查詢</button>
-        <button type="submit" value="external" class="secondary">
-          新分頁查詢
-        </button>
-      </div>
-
-      <div class="options">
-        <label>
-          <input id="variants" type="checkbox" checked>
-          包含簡繁、變體
-        </label>
-
-        <label>
-          <input id="showPages" type="checkbox">
-          顯示頁碼
-        </label>
-
-        <label>
-          原站連線
-          <select id="transport">
-            <option value="http">HTTP</option>
-            <option value="https">HTTPS</option>
-          </select>
-        </label>
-      </div>
-
-      <input type="hidden" name="bianti" value="yes">
-      <input type="hidden" name="page" value="no">
+    <form id="searchForm" action="https://xungu-proxy.tayloryep777.workers.dev/search" method="get" target="resultFrame">
+      <input id="searchInput" type="search" name="word" placeholder="輸入漢字或詞語" aria-label="訓詁搜尋字詞" autocomplete="off" required maxlength="50">
+      <button id="searchButton" type="submit">搜尋</button>
     </form>
-
-    <p id="status" role="status" aria-live="polite"></p>
   </header>
-
-  <div id="hint">請輸入漢字或詞語進行查詢</div>
-
-  <iframe
-    id="resultFrame"
-    name="resultFrame"
-    title="訓詁查詢結果"
-    hidden
-  ></iframe>
-
+  <main>
+    <section class="pane" aria-label="訓詁查詢結果">
+      <div class="bar"><strong>訓詁查詢結果</strong></div>
+      <div class="content">
+        <iframe id="resultFrame" name="resultFrame" title="訓詁查詢結果" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"></iframe>
+        <p id="hint" class="hint" role="status">請輸入漢字或詞語進行搜尋</p>
+      </div>
+    </section>
+    <section class="pane" aria-label="說文解字圖像查閱">
+      <div class="bar"><strong>說文解字圖像查閱</strong></div>
+      <div class="content">
+        <iframe id="shuowenFrame" name="shuowenFrame" title="說文解字圖像查閱" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"></iframe>
+        <p id="shuowenHint" class="hint" role="status">正在載入說文查詢頁…</p>
+      </div>
+    </section>
+    <section class="pane" aria-label="書頁">
+      <div class="bar"><strong>書頁</strong></div>
+      <div class="content">
+        <iframe id="bookFrame" name="bookFrame" title="書頁內容" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"></iframe>
+        <p id="bookHint" class="hint" role="status">點擊上方任一查詢結果的書頁連結，將在此處顯示</p>
+      </div>
+    </section>
+  </main>
   <script>
-    'use strict';
-
+    // 獨立使用本 HTML 時，先將配套 Worker 部署到這個網址。
+    // 由配套 Worker 的首頁開啟時，自動使用該 Worker 本身的網址。
+    const WORKER_URL = 'https://xungu-proxy.tayloryep777.workers.dev';
+    const API = location.protocol !== 'file:' && ['/', '/index.html'].includes(location.pathname) && document.documentElement.dataset.worker === 'yes'
+      ? location.origin : WORKER_URL;
+    const ALLOWED_HOSTS = new Set(['kaom.net', 'www.kaom.net', 'homeinmists.com', 'www.homeinmists.com', 'homeinmists.ilotus.org']);
     const form = document.getElementById('searchForm');
-    const input = document.getElementById('searchInput');
-    const variants = document.getElementById('variants');
-    const showPages = document.getElementById('showPages');
-    const transport = document.getElementById('transport');
-    const status = document.getElementById('status');
-    const hint = document.getElementById('hint');
     const frame = document.getElementById('resultFrame');
-
-    const endpoints = {
-      http: 'http://www.kaom.net/book_xungu8.php',
-      https: 'https://www.kaom.net/book_xungu8.php'
-    };
-
-    function explainConnection() {
-      const mixedContent =
-        location.protocol === 'https:' &&
-        transport.value === 'http';
-
-      status.textContent = mixedContent
-        ? '目前網頁使用 HTTPS，HTTP 原站將在新分頁開啟。若原站支援 HTTPS，可切換連線方式後嘗試頁內顯示。'
-        : '結果由原站直接提供；若下方空白或被拒絕顯示，請使用「新分頁查詢」。';
+    const shuowen = document.getElementById('shuowenFrame');
+    const book = document.getElementById('bookFrame');
+    const hint = document.getElementById('hint');
+    const bookHint = document.getElementById('bookHint');
+    function proxyURL(value, role) {
+      const u = new URL(value);
+      if (!/^https?:$/.test(u.protocol) || !ALLOWED_HOSTS.has(u.hostname) || u.port || u.username || u.password) throw new Error('不支援此書頁網域');
+      return API + '/p/' + role + '/' + u.protocol.slice(0, -1) + '/' + u.hostname + u.pathname + u.search + u.hash;
     }
-
-    input.addEventListener('input', () => {
-      input.setCustomValidity('');
+    function openBook(value) {
+      let src;
+      try { src = proxyURL(value, 'book'); }
+      catch (error) { bookHint.textContent = error.message; bookHint.hidden = false; return; }
+      bookHint.hidden = true;
+      book.src = src;
+    }
+    form.action = API + '/search';
+    form.addEventListener('submit', function () { hint.hidden = true; });
+    shuowen.addEventListener('load', function () { document.getElementById('shuowenHint').hidden = true; });
+    shuowen.src = proxyURL('http://www.homeinmists.com/shuowen/find.html', 'lookup');
+    window.addEventListener('message', function (event) {
+      // 沙箱內頁的 origin 為 null；必須核對發訊息的視窗，不能只看 origin。
+      if (![frame.contentWindow, shuowen.contentWindow, book.contentWindow].includes(event.source)) return;
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'xungu:open-book' && typeof data.url === 'string') openBook(data.url);
     });
-
-    transport.addEventListener('change', explainConnection);
-
-    form.addEventListener('submit', event => {
-      const word = input.value.trim();
-
-      if (!word) {
-        event.preventDefault();
-        input.setCustomValidity('請輸入漢字或詞語');
-        input.reportValidity();
-        return;
-      }
-
-      input.value = word;
-
-      form.elements.namedItem('bianti').value =
-        variants.checked ? 'yes' : 'no';
-
-      form.elements.namedItem('page').value =
-        showPages.checked ? 'yes' : 'no';
-
-      form.action = endpoints[transport.value];
-
-      const external =
-        event.submitter &&
-        event.submitter.value === 'external';
-
-      const mixedContent =
-        location.protocol === 'https:' &&
-        transport.value === 'http';
-
-      if (external || mixedContent) {
-        form.target = '_blank';
-        form.setAttribute('rel', 'noopener noreferrer');
-
-        status.textContent = mixedContent && !external
-          ? 'HTTP 結果無法嵌入目前的 HTTPS 網頁，已改為提交至新分頁。'
-          : '已提交至新分頁；若未開啟，請檢查瀏覽器的彈出視窗設定。';
-      } else {
-        form.target = 'resultFrame';
-        form.removeAttribute('rel');
-
-        hint.hidden = true;
-        frame.hidden = false;
-
-        status.textContent =
-          '已提交「' + word +
-          '」的查詢。若下方未顯示結果，請使用「新分頁查詢」。';
-      }
-
-      // 由瀏覽器直接提交 POST，不使用 fetch、代理或 Worker。
-      // 此頁不能讀取跨域結果，也不能判定原站查詢是否成功。
-    });
-
-    explainConnection();
   </script>
 </body>
 </html>
