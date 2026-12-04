@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes">
-  <meta name="mozi-xungu-revision" content="20261205-10">
+  <meta name="mozi-xungu-revision" content="20261204-8-imagefix-20261205">
   <title>說文解字</title>
   <style>
     * { box-sizing: border-box; }
@@ -28,141 +28,6 @@
     }
     #xungu-pane { border-left: 1px solid #ccc; }
   </style>
-<script>
-(() => {
-  'use strict';
-
-  function createGuard() {
-    const participants = new Map();
-    const pinching = new Set();
-    const cooldown = 350;
-    let multiTouch = false;
-    let quietUntil = 0;
-
-    function totals() {
-      let pointers = 0;
-      let touches = 0;
-      let active = 0;
-      for (const state of participants.values()) {
-        pointers += state.pointers.size;
-        touches += state.touches;
-        active += Math.max(state.pointers.size, state.touches);
-      }
-      // Pointer Events 與 Touch Events 代表同一批手指，不重複計算。
-      return { pointers, touches, active };
-    }
-
-    function cancelActions() {
-      for (const view of participants.keys()) {
-        view.dispatchEvent(new view.Event('mozi-multitouch'));
-      }
-    }
-
-    function beginMultiTouch() {
-      if (multiTouch) return;
-      multiTouch = true;
-      cancelActions();
-    }
-
-    function refresh() {
-      const count = totals();
-      if (count.active > 1 || pinching.size) {
-        beginMultiTouch();
-      }
-      // 第一根手指離開時仍保持鎖定，最後一根離開後才進入短暫保護期。
-      if (multiTouch && count.active === 0 && pinching.size === 0) {
-        multiTouch = false;
-        quietUntil = Math.max(quietUntil, Date.now() + cooldown);
-      }
-    }
-
-    function blocked() {
-      return multiTouch || pinching.size > 0 || Date.now() < quietUntil;
-    }
-
-    function attach(view) {
-      if (participants.has(view)) return;
-      const state = { pointers: new Set(), touches: 0 };
-      participants.set(view, state);
-      const doc = view.document;
-      const passiveCapture = { capture: true, passive: true };
-
-      doc.addEventListener('pointerdown', event => {
-        if (event.pointerType !== 'touch') return;
-        // 全部手指離開後的新單指操作，可立即恢復正常點擊。
-        if (!multiTouch && !pinching.size && totals().active === 0 && event.isPrimary) {
-          quietUntil = 0;
-        }
-        state.pointers.add(event.pointerId);
-        if (!event.isPrimary) beginMultiTouch();
-        refresh();
-      }, passiveCapture);
-
-      function releasePointer(event) {
-        if (event.pointerType === 'touch') {
-          state.pointers.delete(event.pointerId);
-          refresh();
-        }
-        // 說文區在 pointerup 執行複製，因此須在捕捉階段先攔截。
-        if (blocked()) event.stopImmediatePropagation();
-      }
-      doc.addEventListener('pointerup', releasePointer, passiveCapture);
-      doc.addEventListener('pointercancel', releasePointer, passiveCapture);
-
-      function updateTouches(event) {
-        state.touches = Array.from(event.touches || []).filter(touch =>
-          touch.target === doc || touch.target?.ownerDocument === doc
-        ).length;
-        refresh();
-      }
-      for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
-        doc.addEventListener(type, updateTouches, passiveCapture);
-      }
-
-      doc.addEventListener('gesturestart', () => {
-        pinching.add(view);
-        refresh();
-      }, passiveCapture);
-      doc.addEventListener('gestureend', () => {
-        pinching.delete(view);
-        refresh();
-      }, passiveCapture);
-      doc.addEventListener('wheel', event => {
-        if (!event.ctrlKey) return;
-        // 部分瀏覽器以 Ctrl+wheel 表示觸控板捏合；保留原生縮放。
-        quietUntil = Math.max(quietUntil, Date.now() + cooldown);
-        cancelActions();
-      }, passiveCapture);
-
-      doc.addEventListener('click', event => {
-        if (!blocked()) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }, { capture: true });
-
-      function reset() {
-        state.pointers.clear();
-        state.touches = 0;
-        pinching.delete(view);
-        refresh();
-      }
-      view.addEventListener('pagehide', reset);
-      doc.addEventListener('visibilitychange', () => {
-        if (doc.visibilityState === 'hidden') reset();
-      });
-    }
-
-    return { attach, blocked };
-  }
-
-  let guard = null;
-  try { guard = window.parent.__moziGestureGuard; } catch (_) {}
-  if (!guard) guard = createGuard();
-  window.__moziGestureGuard = guard;
-  guard.attach(window);
-})();
-
-</script>
 </head>
 <body>
   <iframe id="mozi-pane" title="說文解字（左半邊）"
@@ -248,141 +113,6 @@ body&gt;header,#results,#viewport,#sheng-results,body&gt;footer{border:var(--gri
 #mozi2-scroll,#shw,#zgn{border:var(--grid-border) solid var(--grid-color)}
 #mozi2-scroll{width:calc(6ic + 7 * var(--grid-border));min-width:calc(6ic + 7 * var(--grid-border))}
 &lt;/style&gt;
-&lt;script&gt;
-(() =&gt; {
-  &#x27;use strict&#x27;;
-
-  function createGuard() {
-    const participants = new Map();
-    const pinching = new Set();
-    const cooldown = 350;
-    let multiTouch = false;
-    let quietUntil = 0;
-
-    function totals() {
-      let pointers = 0;
-      let touches = 0;
-      let active = 0;
-      for (const state of participants.values()) {
-        pointers += state.pointers.size;
-        touches += state.touches;
-        active += Math.max(state.pointers.size, state.touches);
-      }
-      // Pointer Events 與 Touch Events 代表同一批手指，不重複計算。
-      return { pointers, touches, active };
-    }
-
-    function cancelActions() {
-      for (const view of participants.keys()) {
-        view.dispatchEvent(new view.Event(&#x27;mozi-multitouch&#x27;));
-      }
-    }
-
-    function beginMultiTouch() {
-      if (multiTouch) return;
-      multiTouch = true;
-      cancelActions();
-    }
-
-    function refresh() {
-      const count = totals();
-      if (count.active &gt; 1 || pinching.size) {
-        beginMultiTouch();
-      }
-      // 第一根手指離開時仍保持鎖定，最後一根離開後才進入短暫保護期。
-      if (multiTouch &amp;&amp; count.active === 0 &amp;&amp; pinching.size === 0) {
-        multiTouch = false;
-        quietUntil = Math.max(quietUntil, Date.now() + cooldown);
-      }
-    }
-
-    function blocked() {
-      return multiTouch || pinching.size &gt; 0 || Date.now() &lt; quietUntil;
-    }
-
-    function attach(view) {
-      if (participants.has(view)) return;
-      const state = { pointers: new Set(), touches: 0 };
-      participants.set(view, state);
-      const doc = view.document;
-      const passiveCapture = { capture: true, passive: true };
-
-      doc.addEventListener(&#x27;pointerdown&#x27;, event =&gt; {
-        if (event.pointerType !== &#x27;touch&#x27;) return;
-        // 全部手指離開後的新單指操作，可立即恢復正常點擊。
-        if (!multiTouch &amp;&amp; !pinching.size &amp;&amp; totals().active === 0 &amp;&amp; event.isPrimary) {
-          quietUntil = 0;
-        }
-        state.pointers.add(event.pointerId);
-        if (!event.isPrimary) beginMultiTouch();
-        refresh();
-      }, passiveCapture);
-
-      function releasePointer(event) {
-        if (event.pointerType === &#x27;touch&#x27;) {
-          state.pointers.delete(event.pointerId);
-          refresh();
-        }
-        // 說文區在 pointerup 執行複製，因此須在捕捉階段先攔截。
-        if (blocked()) event.stopImmediatePropagation();
-      }
-      doc.addEventListener(&#x27;pointerup&#x27;, releasePointer, passiveCapture);
-      doc.addEventListener(&#x27;pointercancel&#x27;, releasePointer, passiveCapture);
-
-      function updateTouches(event) {
-        state.touches = Array.from(event.touches || []).filter(touch =&gt;
-          touch.target === doc || touch.target?.ownerDocument === doc
-        ).length;
-        refresh();
-      }
-      for (const type of [&#x27;touchstart&#x27;, &#x27;touchmove&#x27;, &#x27;touchend&#x27;, &#x27;touchcancel&#x27;]) {
-        doc.addEventListener(type, updateTouches, passiveCapture);
-      }
-
-      doc.addEventListener(&#x27;gesturestart&#x27;, () =&gt; {
-        pinching.add(view);
-        refresh();
-      }, passiveCapture);
-      doc.addEventListener(&#x27;gestureend&#x27;, () =&gt; {
-        pinching.delete(view);
-        refresh();
-      }, passiveCapture);
-      doc.addEventListener(&#x27;wheel&#x27;, event =&gt; {
-        if (!event.ctrlKey) return;
-        // 部分瀏覽器以 Ctrl+wheel 表示觸控板捏合；保留原生縮放。
-        quietUntil = Math.max(quietUntil, Date.now() + cooldown);
-        cancelActions();
-      }, passiveCapture);
-
-      doc.addEventListener(&#x27;click&#x27;, event =&gt; {
-        if (!blocked()) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }, { capture: true });
-
-      function reset() {
-        state.pointers.clear();
-        state.touches = 0;
-        pinching.delete(view);
-        refresh();
-      }
-      view.addEventListener(&#x27;pagehide&#x27;, reset);
-      doc.addEventListener(&#x27;visibilitychange&#x27;, () =&gt; {
-        if (doc.visibilityState === &#x27;hidden&#x27;) reset();
-      });
-    }
-
-    return { attach, blocked };
-  }
-
-  let guard = null;
-  try { guard = window.parent.__moziGestureGuard; } catch (_) {}
-  if (!guard) guard = createGuard();
-  window.__moziGestureGuard = guard;
-  guard.attach(window);
-})();
-
-&lt;/script&gt;
 &lt;/head&gt;
 &lt;body&gt;
 &lt;div id=&quot;loading&quot; role=&quot;status&quot; aria-live=&quot;polite&quot;&gt;
@@ -700,9 +430,7 @@ function cancelPress(){
  clearTimeout(activePress.timer);
  activePress=null;
 }
-window.addEventListener(&#x27;mozi-multitouch&#x27;,cancelPress);
 document.addEventListener(&#x27;pointerdown&#x27;,e=&gt;{
- if(window.__moziGestureGuard?.blocked()){cancelPress();return;}
  if(e.pointerType===&#x27;touch&#x27;&amp;&amp;!e.isPrimary){cancelPress();return;}
  const b=e.target.closest(&#x27;button[data-edit]&#x27;);
  if(!b)return;
@@ -724,7 +452,6 @@ document.addEventListener(&#x27;pointermove&#x27;,e=&gt;{
  if(Math.hypot(e.clientX-p.x,e.clientY-p.y)&gt;MOVE_LIMIT)cancelPress();
 });
 document.addEventListener(&#x27;pointerup&#x27;,e=&gt;{
- if(window.__moziGestureGuard?.blocked()){cancelPress();return;}
  const p=activePress;
  if(!p||p.pointerId!==e.pointerId)return;
  clearTimeout(p.timer);
@@ -1541,141 +1268,6 @@ loadData();
       }
     }
   &lt;/style&gt;
-&lt;script&gt;
-(() =&gt; {
-  &#x27;use strict&#x27;;
-
-  function createGuard() {
-    const participants = new Map();
-    const pinching = new Set();
-    const cooldown = 350;
-    let multiTouch = false;
-    let quietUntil = 0;
-
-    function totals() {
-      let pointers = 0;
-      let touches = 0;
-      let active = 0;
-      for (const state of participants.values()) {
-        pointers += state.pointers.size;
-        touches += state.touches;
-        active += Math.max(state.pointers.size, state.touches);
-      }
-      // Pointer Events 與 Touch Events 代表同一批手指，不重複計算。
-      return { pointers, touches, active };
-    }
-
-    function cancelActions() {
-      for (const view of participants.keys()) {
-        view.dispatchEvent(new view.Event(&#x27;mozi-multitouch&#x27;));
-      }
-    }
-
-    function beginMultiTouch() {
-      if (multiTouch) return;
-      multiTouch = true;
-      cancelActions();
-    }
-
-    function refresh() {
-      const count = totals();
-      if (count.active &gt; 1 || pinching.size) {
-        beginMultiTouch();
-      }
-      // 第一根手指離開時仍保持鎖定，最後一根離開後才進入短暫保護期。
-      if (multiTouch &amp;&amp; count.active === 0 &amp;&amp; pinching.size === 0) {
-        multiTouch = false;
-        quietUntil = Math.max(quietUntil, Date.now() + cooldown);
-      }
-    }
-
-    function blocked() {
-      return multiTouch || pinching.size &gt; 0 || Date.now() &lt; quietUntil;
-    }
-
-    function attach(view) {
-      if (participants.has(view)) return;
-      const state = { pointers: new Set(), touches: 0 };
-      participants.set(view, state);
-      const doc = view.document;
-      const passiveCapture = { capture: true, passive: true };
-
-      doc.addEventListener(&#x27;pointerdown&#x27;, event =&gt; {
-        if (event.pointerType !== &#x27;touch&#x27;) return;
-        // 全部手指離開後的新單指操作，可立即恢復正常點擊。
-        if (!multiTouch &amp;&amp; !pinching.size &amp;&amp; totals().active === 0 &amp;&amp; event.isPrimary) {
-          quietUntil = 0;
-        }
-        state.pointers.add(event.pointerId);
-        if (!event.isPrimary) beginMultiTouch();
-        refresh();
-      }, passiveCapture);
-
-      function releasePointer(event) {
-        if (event.pointerType === &#x27;touch&#x27;) {
-          state.pointers.delete(event.pointerId);
-          refresh();
-        }
-        // 說文區在 pointerup 執行複製，因此須在捕捉階段先攔截。
-        if (blocked()) event.stopImmediatePropagation();
-      }
-      doc.addEventListener(&#x27;pointerup&#x27;, releasePointer, passiveCapture);
-      doc.addEventListener(&#x27;pointercancel&#x27;, releasePointer, passiveCapture);
-
-      function updateTouches(event) {
-        state.touches = Array.from(event.touches || []).filter(touch =&gt;
-          touch.target === doc || touch.target?.ownerDocument === doc
-        ).length;
-        refresh();
-      }
-      for (const type of [&#x27;touchstart&#x27;, &#x27;touchmove&#x27;, &#x27;touchend&#x27;, &#x27;touchcancel&#x27;]) {
-        doc.addEventListener(type, updateTouches, passiveCapture);
-      }
-
-      doc.addEventListener(&#x27;gesturestart&#x27;, () =&gt; {
-        pinching.add(view);
-        refresh();
-      }, passiveCapture);
-      doc.addEventListener(&#x27;gestureend&#x27;, () =&gt; {
-        pinching.delete(view);
-        refresh();
-      }, passiveCapture);
-      doc.addEventListener(&#x27;wheel&#x27;, event =&gt; {
-        if (!event.ctrlKey) return;
-        // 部分瀏覽器以 Ctrl+wheel 表示觸控板捏合；保留原生縮放。
-        quietUntil = Math.max(quietUntil, Date.now() + cooldown);
-        cancelActions();
-      }, passiveCapture);
-
-      doc.addEventListener(&#x27;click&#x27;, event =&gt; {
-        if (!blocked()) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }, { capture: true });
-
-      function reset() {
-        state.pointers.clear();
-        state.touches = 0;
-        pinching.delete(view);
-        refresh();
-      }
-      view.addEventListener(&#x27;pagehide&#x27;, reset);
-      doc.addEventListener(&#x27;visibilitychange&#x27;, () =&gt; {
-        if (doc.visibilityState === &#x27;hidden&#x27;) reset();
-      });
-    }
-
-    return { attach, blocked };
-  }
-
-  let guard = null;
-  try { guard = window.parent.__moziGestureGuard; } catch (_) {}
-  if (!guard) guard = createGuard();
-  window.__moziGestureGuard = guard;
-  guard.attach(window);
-})();
-
-&lt;/script&gt;
 &lt;/head&gt;
 &lt;body&gt;
 
@@ -3905,9 +3497,7 @@ loadData();
     window.parent.postMessage({ type: &#x27;xungu-copy-character&#x27;, text, systemCopied }, &#x27;*&#x27;);
   }
 
-  window.addEventListener(&#x27;mozi-multitouch&#x27;, () =&gt; { gesture = { moved: true }; });
   document.addEventListener(&#x27;pointerdown&#x27;, event =&gt; {
-    if (window.__moziGestureGuard?.blocked()) { gesture = { moved: true }; return; }
     gesture = event.isPrimary &amp;&amp; event.button === 0
       ? { x: event.clientX, y: event.clientY, pointerId: event.pointerId, moved: false }
       : null;
@@ -3920,7 +3510,6 @@ loadData();
   }, { passive: true });
   document.addEventListener(&#x27;pointercancel&#x27;, () =&gt; { gesture = { moved: true }; });
   document.addEventListener(&#x27;click&#x27;, async event =&gt; {
-    if (window.__moziGestureGuard?.blocked()) { gesture = null; return; }
     const moved = gesture?.moved;
     gesture = null;
     const target = event.target;
