@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="mozi-xungu-revision" content="20261204-2">
-  <title>說文解字 · 訓詁查詢 · 修正版2</title>
+  <meta name="mozi-xungu-revision" content="20261204-3">
+  <title>說文解字</title>
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
@@ -30,7 +30,7 @@
   <iframe id="mozi-pane" title="說文解字（左半邊）"
     allow="clipboard-read; clipboard-write"
     srcdoc="&lt;!DOCTYPE html&gt;
-&lt;html lang=&quot;zh-Hant&quot;&gt;
+&lt;html lang=&quot;zh-Hant-TW&quot;&gt;
 &lt;head&gt;
 &lt;base href=&quot;https://tayloryep777-web.github.io/mozi/&quot;&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -100,6 +100,15 @@ body:not(.ready)&gt;header,body:not(.ready)&gt;#results,body:not(.ready)&gt;main
 #loading-detail{margin-top:0.25ic}
 #loading-error{white-space:pre-wrap;overflow-wrap:anywhere;color:#a11;margin-top:0.5ic}
 #retry{font:inherit;margin-top:0.5ic;padding:0.25ic 0.5ic}
+:is(#mozi,#cfa,#sheng,#mozi2) :is(td,th):nth-child(7){font-size:16pt}
+
+/* 每個功能區塊均有獨立邊框；邊框計入區塊與欄位寬度。 */
+body&gt;header,#results,#viewport,#sheng-results,body&gt;footer{border:var(--grid-border) solid var(--grid-color)}
+#header-top{border-bottom:var(--grid-border) solid var(--grid-color)}
+#header-counts{border-left:var(--grid-border) solid var(--grid-color)}
+#header-chars&gt;.char-list{border:var(--grid-border) solid var(--grid-color)}
+#mozi2-scroll,#shw,#zgn{border:var(--grid-border) solid var(--grid-color)}
+#mozi2-scroll{width:calc(6ic + 7 * var(--grid-border));min-width:calc(6ic + 7 * var(--grid-border))}
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -124,13 +133,13 @@ body:not(.ready)&gt;header,body:not(.ready)&gt;#results,body:not(.ready)&gt;main
  &lt;button id=&quot;xungu-search&quot; type=&quot;button&quot; title=&quot;查詢訓詁&quot; aria-label=&quot;查詢訓詁&quot;&gt;訓&lt;/button&gt;
  &lt;button id=&quot;replace-char&quot; class=&quot;char&quot;&gt;&lt;/button&gt;
  &lt;button id=&quot;cpb&quot;&gt;變&lt;/button&gt;
- &lt;input id=&quot;token&quot; type=&quot;password&quot; placeholder=&quot;钥&quot; autocomplete=&quot;off&quot;&gt;
+ &lt;input id=&quot;token&quot; type=&quot;password&quot; placeholder=&quot;鑰&quot; autocomplete=&quot;off&quot;&gt;
  &lt;button id=&quot;cs&quot;&gt;存&lt;/button&gt;
  &lt;span id=&quot;status&quot; role=&quot;status&quot;&gt;&lt;/span&gt;
  &lt;/div&gt;
- &lt;div id=&quot;header-counts&quot;&gt;&lt;span id=&quot;shw-count&quot; title=&quot;shw 字符數&quot; aria-label=&quot;shw 字符數&quot;&gt;0&lt;/span&gt;&lt;span id=&quot;zgn-count&quot; title=&quot;zgn 字符數&quot; aria-label=&quot;zgn 字符數&quot;&gt;0&lt;/span&gt;&lt;/div&gt;
+ &lt;div id=&quot;header-counts&quot;&gt;&lt;span id=&quot;shw-count&quot; title=&quot;shw 字元數&quot; aria-label=&quot;shw 字元數&quot;&gt;0&lt;/span&gt;&lt;span id=&quot;zgn-count&quot; title=&quot;zgn 字元數&quot; aria-label=&quot;zgn 字元數&quot;&gt;0&lt;/span&gt;&lt;/div&gt;
  &lt;/div&gt;
- &lt;div id=&quot;header-chars&quot;&gt;&lt;div id=&quot;cp&quot; class=&quot;char-list&quot; tabindex=&quot;0&quot; aria-label=&quot;cp 字符，可左右捲動&quot;&gt;&lt;/div&gt;&lt;div id=&quot;bg&quot; class=&quot;char-list&quot; tabindex=&quot;0&quot; aria-label=&quot;bg 字符，可左右捲動&quot;&gt;&lt;/div&gt;&lt;div id=&quot;diff&quot; class=&quot;char-list&quot; tabindex=&quot;0&quot; aria-label=&quot;差異字符，可左右捲動&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+ &lt;div id=&quot;header-chars&quot;&gt;&lt;div id=&quot;cp&quot; class=&quot;char-list&quot; tabindex=&quot;0&quot; aria-label=&quot;cp 字元，可左右捲動&quot;&gt;&lt;/div&gt;&lt;div id=&quot;bg&quot; class=&quot;char-list&quot; tabindex=&quot;0&quot; aria-label=&quot;bg 字元，可左右捲動&quot;&gt;&lt;/div&gt;&lt;div id=&quot;diff&quot; class=&quot;char-list&quot; tabindex=&quot;0&quot; aria-label=&quot;差異字元，可左右捲動&quot;&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;/header&gt;
 &lt;div id=&quot;results&quot;&gt;
  &lt;table id=&quot;cfa&quot;&gt;&lt;colgroup&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;/colgroup&gt;&lt;tbody&gt;&lt;/tbody&gt;&lt;/table&gt;
@@ -746,7 +755,7 @@ function renderShengTable(){
  const scrollTop=scroll.scrollTop;
  const visibleCount=shengBody.querySelectorAll(&#x27;tr[data-kind]&#x27;).length;
  shengBody.replaceChildren();
- // 批量取代時保留已展開的行數與捲動位置。
+ // 批次取代時保留已展開的行數與捲動位置。
  renderSearchResults(0,shengBody,matches,Math.max(100,visibleCount));
  scroll.scrollTop=scrollTop;
 }
@@ -1078,7 +1087,7 @@ loadData();
   <iframe id="xungu-pane" title="訓詁、字統與說文查詢（右半邊）"
     allow="clipboard-read; clipboard-write"
     srcdoc="&lt;!DOCTYPE html&gt;
-&lt;html lang=&quot;zh-Hant&quot;&gt;
+&lt;html lang=&quot;zh-Hant-TW&quot;&gt;
 &lt;head&gt;
 &lt;base href=&quot;https://tayloryep777-web.github.io/mozi/&quot;&gt;
   &lt;meta charset=&quot;UTF-8&quot;&gt;
@@ -1321,7 +1330,7 @@ loadData();
       &lt;/div&gt;
 
       &lt;div id=&quot;bookResults&quot; class=&quot;content&quot;&gt;
-        &lt;p class=&quot;hint&quot;&gt;點選上方任一結果，在此查看書影&lt;/p&gt;
+        &lt;p class=&quot;hint&quot;&gt;點選上方任一結果，在此檢視書影&lt;/p&gt;
       &lt;/div&gt;
     &lt;/section&gt;
   &lt;/main&gt;
@@ -1402,7 +1411,7 @@ loadData();
   function charLink(value, ctx, size) {
     const word = iesZi(value), a = el(&#x27;button&#x27;, undefined, &#x27;zit-char&#x27;);
     a.type=&#x27;button&#x27;;a.dataset.ziWord = word;
-    a.title = &#x27;查询 &#x27; + word;
+    a.title = &#x27;查詢 &#x27; + word;
     a.append(glyph(word, ctx, size));
     a.addEventListener(&#x27;click&#x27;, () =&gt; { if (ctx.onSearch) ctx.onSearch(word); });
     return a;
@@ -1458,10 +1467,10 @@ loadData();
     const options={signal:ctx.signal,credentials:&#x27;omit&#x27;,mode:&#x27;cors&#x27;};
     if(payload!==undefined){options.method=&#x27;POST&#x27;;options.headers={&#x27;Content-Type&#x27;:&#x27;application/json&#x27;};options.body=JSON.stringify(payload);}
     const response=await fetch(API+path,options);
-    if(!response.ok)throw new Error(response.status===404?&#x27;zi.tools 暂无此字资料&#x27;:&#x27;zi.tools 请求失败（&#x27;+response.status+&#x27;）&#x27;);
+    if(!response.ok)throw new Error(response.status===404?&#x27;zi.tools 暫無此字資料&#x27;:&#x27;zi.tools 請求失敗（&#x27;+response.status+&#x27;）&#x27;);
     return response.json();
   }
-  function empty(n,text=&#x27;zi.tools 暂无这一栏资料。&#x27;){n.replaceChildren(el(&#x27;p&#x27;,text,&#x27;zit-muted&#x27;));}
+  function empty(n,text=&#x27;zi.tools 暫無這一欄資料。&#x27;){n.replaceChildren(el(&#x27;p&#x27;,text,&#x27;zit-muted&#x27;));}
   function structure(container,ctx,prompt){
     container.replaceChildren();container.classList.add(&#x27;zit-root&#x27;);
     const toolbar=el(&#x27;div&#x27;,undefined,&#x27;zit-toolbar&#x27;);container.append(toolbar);
@@ -1469,12 +1478,12 @@ loadData();
     SECTIONS.forEach(([key,title],i)=&gt;{
       const section=el(&#x27;section&#x27;,undefined,&#x27;zit-section&#x27;);section.id=id+&#x27;-&#x27;+key;section.dataset.ziSection=key;
       const heading=el(&#x27;h2&#x27;,undefined,&#x27;zit-heading&#x27;);heading.append(el(&#x27;span&#x27;,title));
-      const body=el(&#x27;div&#x27;,undefined,&#x27;zit-body&#x27;);bodies[key]=body;empty(body,prompt||&#x27;正在加载…&#x27;);section.append(heading,body);container.append(section);
+      const body=el(&#x27;div&#x27;,undefined,&#x27;zit-body&#x27;);bodies[key]=body;empty(body,prompt||&#x27;正在載入…&#x27;);section.append(heading,body);container.append(section);
     });
     return {toolbar,bodies};
   }
   function renderTree(tree,ctx,seen=new Set(),depth=0){
-    if(!tree||typeof tree!==&#x27;object&#x27;||depth&gt;30)return el(&#x27;span&#x27;,&#x27;资料结构不完整&#x27;,&#x27;zit-muted&#x27;);
+    if(!tree||typeof tree!==&#x27;object&#x27;||depth&gt;30)return el(&#x27;span&#x27;,&#x27;資料結構不完整&#x27;,&#x27;zit-muted&#x27;);
     const li=el(&#x27;li&#x27;),row=el(&#x27;span&#x27;,undefined,&#x27;zit-tree-node&#x27;);
     const multiplier=tree.c===&#x27;C&#x27;&amp;&amp;String(tree.i||&#x27;&#x27;).match(/C(\d)/);
     const label=(TYPE[tree.c]||tree.c||&#x27;&#x27;)+(multiplier?&#x27; ×&#x27;+(multiplier[1]===&#x27;0&#x27;?&#x27;0.5&#x27;:multiplier[1]):&#x27;&#x27;);
@@ -1527,7 +1536,7 @@ loadData();
     const figure=el(&#x27;figure&#x27;,undefined,&#x27;zit-figure&#x27;),a=el(&#x27;button&#x27;,undefined,&#x27;zit-image-button&#x27;),img=el(&#x27;img&#x27;);a.type=&#x27;button&#x27;;
     const png=typeof row[4]===&#x27;string&#x27;&amp;&amp;/^[A-Za-z0-9+/=\r\n]+$/.test(row[4])?row[4]:&#x27;&#x27;;
     img.alt=(row[2]||ctx.word)+&#x27; · &#x27;+[row[5],row[6],row[7]].filter(Boolean).join(&#x27; &#x27;);img.loading=&#x27;lazy&#x27;;
-    if(png){img.src=&#x27;data:image/png;base64,&#x27;+png;a.title=&#x27;在本页放大字形&#x27;;a.append(img);a.addEventListener(&#x27;click&#x27;,()=&gt;{const dialog=el(&#x27;dialog&#x27;,undefined,&#x27;zit-image-dialog&#x27;),close=el(&#x27;button&#x27;,&#x27;关闭&#x27;),full=el(&#x27;img&#x27;);full.src=img.src;full.alt=img.alt;close.type=&#x27;button&#x27;;close.addEventListener(&#x27;click&#x27;,()=&gt;dialog.close());dialog.addEventListener(&#x27;close&#x27;,()=&gt;dialog.remove());dialog.append(close,full);document.body.append(dialog);dialog.showModal();});}else a.append(el(&#x27;span&#x27;,&#x27;暂无图像&#x27;,&#x27;zit-muted&#x27;));
+    if(png){img.src=&#x27;data:image/png;base64,&#x27;+png;a.title=&#x27;在本頁放大字形&#x27;;a.append(img);a.addEventListener(&#x27;click&#x27;,()=&gt;{const dialog=el(&#x27;dialog&#x27;,undefined,&#x27;zit-image-dialog&#x27;),close=el(&#x27;button&#x27;,&#x27;關閉&#x27;),full=el(&#x27;img&#x27;);full.src=img.src;full.alt=img.alt;close.type=&#x27;button&#x27;;close.addEventListener(&#x27;click&#x27;,()=&gt;dialog.close());dialog.addEventListener(&#x27;close&#x27;,()=&gt;dialog.remove());dialog.append(close,full);document.body.append(dialog);dialog.showModal();});}else a.append(el(&#x27;span&#x27;,&#x27;暫無影像&#x27;,&#x27;zit-muted&#x27;));
     const caption=el(&#x27;figcaption&#x27;);caption.append(el(&#x27;div&#x27;,[row[6],row[7]].filter(Boolean).join(&#x27; &#x27;)),el(&#x27;small&#x27;,[row[0],row[1]].filter(Boolean).join(&#x27; / &#x27;)));
     if(row[3]&amp;&amp;row[3]!==ctx.word){caption.append(el(&#x27;span&#x27;,&#x27; → &#x27;),charLink(row[3],ctx));}
     figure.append(a,caption);return figure;
@@ -1576,27 +1585,27 @@ loadData();
     Array.from(doc.documentElement.childNodes).forEach(n=&gt;copy(n,fragment));return fragment;
   }
   function graphGlyph(word,x,y,size,ctx){
-    const link=sv(&#x27;g&#x27;,{role:&#x27;button&#x27;,tabindex:&#x27;0&#x27;,class:&#x27;zit-graph-link&#x27;,&#x27;aria-label&#x27;:&#x27;查询 &#x27;+iesZi(word)});
+    const link=sv(&#x27;g&#x27;,{role:&#x27;button&#x27;,tabindex:&#x27;0&#x27;,class:&#x27;zit-graph-link&#x27;,&#x27;aria-label&#x27;:&#x27;查詢 &#x27;+iesZi(word)});
     link.dataset.ziWord=iesZi(word);
     const foreign=sv(&#x27;foreignObject&#x27;,{x:x-size/2,y:y-size/2,width:size,height:size*1.4});
     const span=el(&#x27;span&#x27;);span.style.fontSize=size+&#x27;px&#x27;;span.style.lineHeight=&#x27;1&#x27;;span.append(glyph(iesZi(word),ctx));foreign.append(span);link.append(foreign);
     link.addEventListener(&#x27;click&#x27;,()=&gt;{if(ctx.onSearch)ctx.onSearch(iesZi(word));});link.addEventListener(&#x27;keydown&#x27;,e=&gt;{if(e.key===&#x27;Enter&#x27;||e.key===&#x27; &#x27;){e.preventDefault();if(ctx.onSearch)ctx.onSearch(iesZi(word));}});return link;
   }
   function kinship(body,result,data,ctx){
-    body.replaceChildren();if(!result.ok||!result.svg){empty(body,&#x27;zi.tools 暂无这一组异体字图谱。&#x27;);return;}
+    body.replaceChildren();if(!result.ok||!result.svg){empty(body,&#x27;zi.tools 暫無這一組異體字圖譜。&#x27;);return;}
     const graph=result.svg,attr=graph.svgattr||{},vb=String(attr.viewbox||&#x27;&#x27;).split(/\s+/).map(Number);
-    if(vb.length!==4||!vb.every(Number.isFinite)){empty(body,&#x27;图谱格式无法读取。&#x27;);return;}
+    if(vb.length!==4||!vb.every(Number.isFinite)){empty(body,&#x27;圖譜格式無法讀取。&#x27;);return;}
     const controls=el(&#x27;div&#x27;,undefined,&#x27;zit-graph-controls&#x27;),scroller=el(&#x27;div&#x27;,undefined,&#x27;zit-graph-scroll&#x27;);let zoom=1;
-    const svg=sv(&#x27;svg&#x27;,{viewBox:vb.join(&#x27; &#x27;),role:&#x27;img&#x27;,&#x27;aria-label&#x27;:ctx.word+&#x27; 的异体字图谱&#x27;,class:&#x27;zit-graph&#x27;});
+    const svg=sv(&#x27;svg&#x27;,{viewBox:vb.join(&#x27; &#x27;),role:&#x27;img&#x27;,&#x27;aria-label&#x27;:ctx.word+&#x27; 的異體字圖譜&#x27;,class:&#x27;zit-graph&#x27;});
     const baseWidth=Math.max(vb[2]*1.33,320);function resize(){svg.style.width=baseWidth*zoom+&#x27;px&#x27;;svg.style.height=vb[3]*1.33*zoom+&#x27;px&#x27;;}
-    [[&#x27;−&#x27;,()=&gt;zoom=Math.max(.25,zoom/1.25)],[&#x27;＋&#x27;,()=&gt;zoom=Math.min(4,zoom*1.25)],[&#x27;适合宽度&#x27;,()=&gt;zoom=Math.min(1,(scroller.clientWidth||baseWidth)/baseWidth)]].forEach(([label,fn])=&gt;{const b=el(&#x27;button&#x27;,label);b.type=&#x27;button&#x27;;b.addEventListener(&#x27;click&#x27;,()=&gt;{fn();resize();});controls.append(b);});
+    [[&#x27;−&#x27;,()=&gt;zoom=Math.max(.25,zoom/1.25)],[&#x27;＋&#x27;,()=&gt;zoom=Math.min(4,zoom*1.25)],[&#x27;適合寬度&#x27;,()=&gt;zoom=Math.min(1,(scroller.clientWidth||baseWidth)/baseWidth)]].forEach(([label,fn])=&gt;{const b=el(&#x27;button&#x27;,label);b.type=&#x27;button&#x27;;b.addEventListener(&#x27;click&#x27;,()=&gt;{fn();resize();});controls.append(b);});
     const g=sv(&#x27;g&#x27;);if(/^[a-zA-Z0-9.,()+\-\s]+$/.test(attr.transform||&#x27;&#x27;))g.setAttribute(&#x27;transform&#x27;,attr.transform);
     (graph.norep||[]).forEach(s=&gt;g.append(safeShapes(s)));
     (graph.ancestors||[]).forEach(([pos,key])=&gt;{const x=Number(pos.x),y=Number(pos.y);if(Number.isFinite(x)&amp;&amp;Number.isFinite(y))g.append(graphGlyph(key,x,y-2,16,ctx));});
     (graph.variants||[]).forEach(([pos,ids])=&gt;{
       const px=Number(pos.x),py=Number(pos.y);if(!Number.isFinite(px)||!Number.isFinite(py))return;
       ids.forEach((id,i)=&gt;{const n=(data.yi.nodes||{})[id];if(!n)return;const x=px+15*(i%8-Math.min(8,ids.length)/2+.5),y=py+18*Math.floor(i/8)-2;const link=graphGlyph(n[5]||n[4],x,y,15,ctx);link.append(sv(&#x27;title&#x27;));link.lastChild.textContent=[n[5],n[7],id].filter(Boolean).join(&#x27; · &#x27;);g.append(link);});
-    });svg.append(g);resize();scroller.append(svg);body.append(controls,scroller,el(&#x27;p&#x27;,&#x27;点击图中的字可同步查询；可横向滚动或缩放查看。&#x27;,&#x27;zit-muted&#x27;));
+    });svg.append(g);resize();scroller.append(svg);body.append(controls,scroller,el(&#x27;p&#x27;,&#x27;點選圖中的字可同步查詢；可橫向捲動或縮放檢視。&#x27;,&#x27;zit-muted&#x27;));
   }
   function graphRow(yi,row){
     const seen=new Set();while(yi.row_to_ancestor_map&amp;&amp;yi.row_to_ancestor_map[row]&amp;&amp;yi.row_to_ancestor_map[row].length&amp;&amp;!seen.has(row)){seen.add(row);row=yi.row_to_ancestor_map[row][0];}
@@ -1604,38 +1613,38 @@ loadData();
   }
   async function loadWord(word,ctx,view){
     ctx.word=word;ctx.font={};ctx.glyphs=[];
-    Object.values(view.bodies).forEach(n=&gt;empty(n,&#x27;正在加载…&#x27;));
+    Object.values(view.bodies).forEach(n=&gt;empty(n,&#x27;正在載入…&#x27;));
     let raw;
-    try{raw=await request(&#x27;/api/zi/&#x27;+encodeURIComponent(word),undefined,ctx);}catch(e){if(ctx.alive()&amp;&amp;e.name!==&#x27;AbortError&#x27;)Object.values(view.bodies).forEach(n=&gt;{empty(n,e.message+&#x27;。可在 zi.tools 原站重试。&#x27;);n.firstChild.classList.add(&#x27;zit-error&#x27;);});return;}
+    try{raw=await request(&#x27;/api/zi/&#x27;+encodeURIComponent(word),undefined,ctx);}catch(e){if(ctx.alive()&amp;&amp;e.name!==&#x27;AbortError&#x27;)Object.values(view.bodies).forEach(n=&gt;{empty(n,e.message+&#x27;。可在 zi.tools 原站重試。&#x27;);n.firstChild.classList.add(&#x27;zit-error&#x27;);});return;}
     if(!ctx.alive())return;
     const data=Object.assign({},raw,(raw.yi||{}).kv||{});data.yi=raw.yi||{};ctx.font=raw.font||{};
     ancestor(view.bodies.ancestor,data,ctx);origin(view.bodies.origin,data,ctx);swjz(view.bodies.swjz,data,ctx);multifunc(view.bodies.multifunc,data,ctx);evolution(view.bodies.evolution,data,ctx);relatives(view.bodies.relatives,data,ctx);
     const tasks=[];
     const fontCount=Math.min(Number(ctx.font._page_count)||0,30);
     for(let page=1;page&lt;=fontCount;page++)tasks.push(request(&#x27;/api/zi/&#x27;+encodeURIComponent(word)+&#x27;_font_&#x27;+page,undefined,ctx).then(r=&gt;{if(ctx.alive()){Object.assign(ctx.font,r.font||{});refreshFonts(ctx);}}).catch(()=&gt;{}));
-    if(data.yi.tu)tasks.push(request(&#x27;/api/tu/&#x27;,{zi:word},ctx).then(r=&gt;{if(ctx.alive())gallery(view.bodies.gallery,r,ctx);}).catch(e=&gt;{if(ctx.alive()&amp;&amp;e.name!==&#x27;AbortError&#x27;)empty(view.bodies.gallery,&#x27;字形加载失败：&#x27;+e.message);}));
+    if(data.yi.tu)tasks.push(request(&#x27;/api/tu/&#x27;,{zi:word},ctx).then(r=&gt;{if(ctx.alive())gallery(view.bodies.gallery,r,ctx);}).catch(e=&gt;{if(ctx.alive()&amp;&amp;e.name!==&#x27;AbortError&#x27;)empty(view.bodies.gallery,&#x27;字形載入失敗：&#x27;+e.message);}));
     else empty(view.bodies.gallery);
     const choices=Array.from(new Set((data.yi.row_node_id_list||[]).map(r=&gt;graphRow(data.yi,r))));
     if(choices.length){
       const host=view.bodies.kinship;host.replaceChildren();
-      const select=el(&#x27;select&#x27;);select.setAttribute(&#x27;aria-label&#x27;,&#x27;选择字义与异体字组&#x27;);choices.forEach((id,i)=&gt;{const n=(data.yi.nodes||{})[id]||[];const option=el(&#x27;option&#x27;,(i+1)+&#x27; · &#x27;+(n[5]||&#x27;&#x27;)+&#x27; &#x27;+String(n[7]||id).slice(0,100));option.value=id;select.append(option);});
+      const select=el(&#x27;select&#x27;);select.setAttribute(&#x27;aria-label&#x27;,&#x27;選擇字義與異體字組&#x27;);choices.forEach((id,i)=&gt;{const n=(data.yi.nodes||{})[id]||[];const option=el(&#x27;option&#x27;,(i+1)+&#x27; · &#x27;+(n[5]||&#x27;&#x27;)+&#x27; &#x27;+String(n[7]||id).slice(0,100));option.value=id;select.append(option);});
       const output=el(&#x27;div&#x27;);host.append(select,output);let graphVersion=0;
-      const loadGraph=async()=&gt;{const version=++graphVersion;empty(output,&#x27;正在加载图谱…&#x27;);try{const r=await request(&#x27;/api/graph/&#x27;,{yi:{edges:data.yi.edges,ies:data.yi.ies,nodes:data.yi.nodes},row_id:select.value},ctx);if(ctx.alive()&amp;&amp;version===graphVersion){Object.assign(ctx.font,r.font||{});kinship(output,r,data,ctx);refreshFonts(ctx);}}catch(e){if(ctx.alive()&amp;&amp;version===graphVersion&amp;&amp;e.name!==&#x27;AbortError&#x27;)empty(output,&#x27;图谱加载失败：&#x27;+e.message);}};
+      const loadGraph=async()=&gt;{const version=++graphVersion;empty(output,&#x27;正在載入圖譜…&#x27;);try{const r=await request(&#x27;/api/graph/&#x27;,{yi:{edges:data.yi.edges,ies:data.yi.ies,nodes:data.yi.nodes},row_id:select.value},ctx);if(ctx.alive()&amp;&amp;version===graphVersion){Object.assign(ctx.font,r.font||{});kinship(output,r,data,ctx);refreshFonts(ctx);}}catch(e){if(ctx.alive()&amp;&amp;version===graphVersion&amp;&amp;e.name!==&#x27;AbortError&#x27;)empty(output,&#x27;圖譜載入失敗：&#x27;+e.message);}};
       select.addEventListener(&#x27;change&#x27;,()=&gt;loadGraph());tasks.push(loadGraph());
     }else empty(view.bodies.kinship);
     await Promise.allSettled(tasks);
   }
-  function placeholder(container){installStyle();instances.get(container)?.controller.abort();const view=structure(container,{},&#x27;搜索后显示该字的 zi.tools 资料。&#x27;);view.toolbar.append(el(&#x27;span&#x27;,&#x27;zi.tools 字統网 · 字源与字形&#x27;,&#x27;zit-muted&#x27;));}
+  function placeholder(container){installStyle();instances.get(container)?.controller.abort();const view=structure(container,{},&#x27;搜尋後顯示該字的 zi.tools 資料。&#x27;);view.toolbar.append(el(&#x27;span&#x27;,&#x27;zi.tools 字統網 · 字源與字形&#x27;,&#x27;zit-muted&#x27;));}
   async function render(input,container,options={}){
     installStyle();const previous=instances.get(container);if(previous)previous.controller.abort();
     const controller=new AbortController(),state={controller};instances.set(container,state);
     if(options.signal){if(options.signal.aborted)controller.abort();else options.signal.addEventListener(&#x27;abort&#x27;,()=&gt;controller.abort(),{once:true});}
     const query=String(input||&#x27;&#x27;).trim();
     const words=options.wholeWord||/[\u2ff0-\u2fff\u31ef]/u.test(query)?[query].filter(Boolean):Array.from(new Set(Array.from(query).filter(c=&gt;!/^\s$/.test(c))));
-    const view=structure(container,{},&#x27;正在加载…&#x27;);
+    const view=structure(container,{},&#x27;正在載入…&#x27;);
     const markStopped=()=&gt;{
       if(instances.get(container)!==state)return;
-      Object.values(view.bodies).forEach(body=&gt;body.querySelectorAll(&#x27;p.zit-muted&#x27;).forEach(p=&gt;{if(/^正在加载/.test(p.textContent))p.textContent=&#x27;查询已停止或超时，请重新搜索。&#x27;;}));
+      Object.values(view.bodies).forEach(body=&gt;body.querySelectorAll(&#x27;p.zit-muted&#x27;).forEach(p=&gt;{if(/^正在載入/.test(p.textContent))p.textContent=&#x27;查詢已停止或逾時，請重新搜尋。&#x27;;}));
     };
     controller.signal.addEventListener(&#x27;abort&#x27;,markStopped,{once:true});
     if(!words.length){placeholder(container);return;}
@@ -1646,7 +1655,7 @@ loadData();
       if(controller.signal.aborted)local.abort();else controller.signal.addEventListener(&#x27;abort&#x27;,()=&gt;local.abort(),{once:true});
       const ctx={word,font:{},glyphs:[],signal:local.signal,onSearch:options.onSearch,alive:()=&gt;!local.signal.aborted&amp;&amp;instances.get(container)===state&amp;&amp;current===selection};
       view.toolbar.replaceChildren(el(&#x27;strong&#x27;,&#x27;zi.tools · &#x27;+word));
-      if(words.length&gt;1){view.toolbar.append(el(&#x27;span&#x27;,&#x27;逐字查看：&#x27;,&#x27;zit-muted&#x27;));words.forEach(w=&gt;{const b=el(&#x27;button&#x27;,w);b.type=&#x27;button&#x27;;b.setAttribute(&#x27;aria-pressed&#x27;,String(w===word));b.addEventListener(&#x27;click&#x27;,()=&gt;choose(w));view.toolbar.append(b);});}
+      if(words.length&gt;1){view.toolbar.append(el(&#x27;span&#x27;,&#x27;逐字檢視：&#x27;,&#x27;zit-muted&#x27;));words.forEach(w=&gt;{const b=el(&#x27;button&#x27;,w);b.type=&#x27;button&#x27;;b.setAttribute(&#x27;aria-pressed&#x27;,String(w===word));b.addEventListener(&#x27;click&#x27;,()=&gt;choose(w));view.toolbar.append(b);});}
       await loadWord(word,ctx,view);
       if(controller.signal.aborted)markStopped();
     }
@@ -1767,7 +1776,7 @@ loadData();
 
     function describeError(error, signal) {
       if (signal.aborted) {
-        return &#x27;查詢超時，請重試。&#x27;;
+        return &#x27;查詢逾時，請重試。&#x27;;
       }
 
       if (error instanceof TypeError) {
@@ -1837,7 +1846,7 @@ loadData();
       template.innerHTML = decodeSource(source.bytes, source.type);
 
       if (!template.content.querySelector(&#x27;table.table_mian&#x27;)) {
-        throw new Error(&#x27;原站未返回可識別的結果表格，請重試。&#x27;);
+        throw new Error(&#x27;原站未傳回可識別的結果表格，請重試。&#x27;);
       }
 
       const node = document.createElement(&#x27;div&#x27;);
@@ -2256,7 +2265,7 @@ loadData();
       const summary = document.createElement(&#x27;p&#x27;);
       summary.className = &#x27;result-summary&#x27;;
       summary.textContent = matches.length
-        ? &#x27;檢出 &#x27; + matches.length + &#x27; 條；點選頁碼可查看書影。&#x27;
+        ? &#x27;檢出 &#x27; + matches.length + &#x27; 條；點選頁碼可檢視書影。&#x27;
         : &#x27;未找到「&#x27; + query + &#x27;」。此資料主要使用繁體字，可嘗試繁體或異體字。&#x27;;
 
       node.append(summary);
@@ -2535,7 +2544,7 @@ loadData();
       const images = [...new Set(imageURLs)];
 
       if (!images.length) {
-        throw new Error(&#x27;原站未返回可識別的書影圖片。&#x27;);
+        throw new Error(&#x27;原站未傳回可識別的書影圖片。&#x27;);
       }
 
       let previous = null;
@@ -2815,7 +2824,7 @@ loadData();
 
           if (!/^image\//i.test(source.type)) {
             throw new Error(
-              &#x27;來源未返回圖片，請稍後重試或查看原站書頁。&#x27;
+              &#x27;來源未傳回圖片，請稍後重試或檢視原站書頁。&#x27;
             );
           }
 
@@ -2837,7 +2846,7 @@ loadData();
             await image.decode();
           } catch {
             throw new Error(
-              &#x27;書影圖片未能完整載入，請重試或查看原站書頁。&#x27;
+              &#x27;書影圖片未能完整載入，請重試或檢視原站書頁。&#x27;
             );
           }
 
@@ -2966,7 +2975,7 @@ loadData();
 
     const mainTable = template.content.querySelector(&#x27;table.table_mian&#x27;);
     if (!mainTable) {
-      throw new Error(&#x27;原站未返回可識別的結果表格，請重試。&#x27;);
+      throw new Error(&#x27;原站未傳回可識別的結果表格，請重試。&#x27;);
     }
 
     const selected = new Map();
@@ -3134,7 +3143,7 @@ loadData();
           replacement.type = &#x27;button&#x27;;
           replacement.className = &#x27;book-image-button&#x27;;
           replacement.dataset.bookUrl = link.dataset.bookUrl;
-          replacement.title = &#x27;在本頁查看書影&#x27;;
+          replacement.title = &#x27;在本頁檢視書影&#x27;;
         }
         replacement.append(...link.childNodes);
         link.replaceWith(replacement);
@@ -3157,8 +3166,8 @@ loadData();
       }
       zi.querySelectorAll(&#x27;.zit-graph-controls&#x27;).forEach(node =&gt; node.remove());
       for (const hint of zi.querySelectorAll(&#x27;.zit-muted&#x27;)) {
-        if (hint.textContent.startsWith(&#x27;点击图中的字&#x27;)) {
-          hint.textContent = &#x27;可橫向捲動查看圖譜。&#x27;;
+        if (hint.textContent.startsWith(&#x27;點選圖中的字&#x27;)) {
+          hint.textContent = &#x27;可橫向捲動檢視圖譜。&#x27;;
         }
       }
     }
