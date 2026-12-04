@@ -19,29 +19,30 @@ header{flex-shrink:0;display:flex;flex-direction:column;min-width:0}
 #header-controls>button,#header-controls>input{flex-shrink:0}
 #header-counts{display:flex;flex:none;gap:1ic;margin-inline-start:auto;white-space:nowrap}
 main{flex:1;min-width:0;min-height:0;overflow-x:auto;overflow-y:auto;position:relative;overscroll-behavior:contain;overflow-anchor:none}
+#sheng-results{height:25%;flex:0 0 25%;min-width:0;min-height:0;overflow-x:auto;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none}
 footer{height:25%;flex-shrink:0;display:flex;min-width:0;min-height:0;overflow:hidden}
 #results{flex:0 0 auto;max-height:25vh;min-width:0;overflow-x:hidden;overflow-y:auto}
 #mozi2-scroll{flex:0 0 auto;width:6ic;min-width:6ic;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none}
-#mozi,#cfa,#mozi2{table-layout:fixed;border-collapse:collapse;border-spacing:0;font-size:inherit}
-#mozi,#cfa{width:100%}
+#mozi,#cfa,#sheng,#mozi2{table-layout:fixed;border-collapse:collapse;border-spacing:0;font-size:inherit}
+#mozi,#cfa,#sheng{width:100%}
 #cfa{min-height:100%}
 #mozi2{width:6ic}
-:is(#mozi,#cfa,#mozi2) col:nth-child(1){width:var(--w1)}
-:is(#mozi,#cfa,#mozi2) col:nth-child(2){width:var(--w2)}
-:is(#mozi,#cfa,#mozi2) col:nth-child(3){width:var(--w3)}
-:is(#mozi,#cfa,#mozi2) col:nth-child(4){width:var(--w4)}
-:is(#mozi,#cfa) col:nth-child(5){width:var(--w5)}
-:is(#mozi,#cfa) col:nth-child(6){width:var(--w6)}
-:is(#mozi,#cfa,#mozi2) td{padding:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word;vertical-align:middle;min-width:0}
-:is(#mozi,#cfa,#mozi2) td:nth-child(1){font-family:"華瑞小篆體","Jigmo","Jigmo2","Jigmo3"}
-:is(#mozi,#cfa,#mozi2) td:nth-child(2),:is(#mozi,#cfa,#mozi2) td:nth-child(3),:is(#mozi,#cfa,#mozi2) td:nth-child(4){font-family:"TW-MOE-Std-Kai","Jigmo","Jigmo2","Jigmo3"}
-:is(#mozi,#cfa) td:nth-child(5){font-family:var(--shuowen),"Jigmo","Jigmo2","Jigmo3"}
-:is(#mozi,#cfa) td:nth-child(6),:is(#mozi,#cfa) td:nth-child(7){font-family:var(--font)}
+:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(1){width:var(--w1)}
+:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(2){width:var(--w2)}
+:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(3){width:var(--w3)}
+:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(4){width:var(--w4)}
+:is(#mozi,#cfa,#sheng) col:nth-child(5){width:var(--w5)}
+:is(#mozi,#cfa,#sheng) col:nth-child(6){width:var(--w6)}
+:is(#mozi,#cfa,#sheng,#mozi2) td{padding:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word;vertical-align:middle;min-width:0}
+:is(#mozi,#cfa,#sheng,#mozi2) td:nth-child(1){font-family:"華瑞小篆體","Jigmo","Jigmo2","Jigmo3"}
+:is(#mozi,#cfa,#sheng,#mozi2) td:nth-child(2),:is(#mozi,#cfa,#sheng,#mozi2) td:nth-child(3),:is(#mozi,#cfa,#sheng,#mozi2) td:nth-child(4){font-family:"TW-MOE-Std-Kai","Jigmo","Jigmo2","Jigmo3"}
+:is(#mozi,#cfa,#sheng) td:nth-child(5){font-family:var(--shuowen),"Jigmo","Jigmo2","Jigmo3"}
+:is(#mozi,#cfa,#sheng) td:nth-child(6),:is(#mozi,#cfa,#sheng) td:nth-child(7){font-family:var(--font)}
 #mozi tr.data-row{min-height:var(--row-height)}
 #mozi tr.data-row td{height:auto;min-height:var(--row-height);white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
 #mozi tr.spacer td{padding:0;height:0;min-height:0;line-height:0;font-size:0;overflow:hidden}
 .char{font:inherit;padding:0;margin:0;background:transparent;cursor:pointer;color:inherit;touch-action:manipulation;user-select:none;-webkit-user-select:none;min-width:1ic;min-height:1ic;white-space:normal;overflow-wrap:anywhere;word-break:break-word;vertical-align:middle}
-:is(#mozi,#cfa,#mozi2) td:has(>button[data-edit])>button{display:block;width:100%;min-height:1.5ic;text-align:center}
+:is(#mozi,#cfa,#sheng,#mozi2) td:has(>button[data-edit])>button{display:block;width:100%;min-height:1.5ic;text-align:center}
 #cf,#replace-char{min-width:2ic}
 #mozi2 tr[data-add] td{text-align:center}
 #mozi2 tr[data-add] button{display:block;width:100%;font:inherit}
@@ -52,7 +53,7 @@ footer{height:25%;flex-shrink:0;display:flex;min-width:0;min-height:0;overflow:h
 #shw,#zgn{flex:1 1 0}
 #token{width:1ic;max-width:100%;font:inherit;border:0;outline:none}
 #status{align-self:center;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit}
-body:not(.ready)>header,body:not(.ready)>#results,body:not(.ready)>main,body:not(.ready)>footer{display:none}
+body:not(.ready)>header,body:not(.ready)>#results,body:not(.ready)>main,body:not(.ready)>#sheng-results,body:not(.ready)>footer{display:none}
 #loading{position:fixed;inset:0;z-index:9999;background:white;color:#222;display:flex;align-items:center;justify-content:center;font:var(--font-size) var(--font)}
 #loading[hidden]{display:none}
 #loading-panel{width:85%;max-width:18ic}
@@ -99,6 +100,9 @@ body:not(.ready)>header,body:not(.ready)>#results,body:not(.ready)>main,body:not
 <main id="viewport">
  <table id="mozi"><colgroup><col><col><col><col><col><col><col></colgroup><tbody></tbody></table>
 </main>
+<div id="sheng-results">
+ <table id="sheng" aria-label="釋文含省的結果"><colgroup><col><col><col><col><col><col><col></colgroup><tbody></tbody></table>
+</div>
 <footer>
  <div id="mozi2-scroll">
   <table id="mozi2"><colgroup><col><col><col><col></colgroup><tbody></tbody></table>
@@ -126,6 +130,7 @@ const extraScroll=$('mozi2-scroll');
 const viewport=$('viewport');
 const mainBody=table.tBodies[0];
 const searchBody=cfa.tBodies[0];
+const shengBody=$('sheng').tBodies[0];
 const extraBody=mozi2.tBodies[0];
 const tokenInput=$('token');
 const chars=s=>Array.from(s);
@@ -652,29 +657,45 @@ function createSearchRow(kind,index){
  return tr;
 }
 function refreshSearchRow(kind,index){
- for(const tr of searchBody.querySelectorAll(`tr[data-kind="${kind}"][data-index="${index}"]`)){
-  tr.replaceWith(createSearchRow(kind,index));
+ for(const body of [searchBody,shengBody]){
+  for(const tr of body.querySelectorAll(`tr[data-kind="${kind}"][data-index="${index}"]`)){
+   tr.replaceWith(createSearchRow(kind,index));
+  }
  }
 }
-function renderSearchResults(offset){
- const PAGE=100,fragment=document.createDocumentFragment();
- const end=Math.min(offset+PAGE,searchMatches.length);
+function renderShengTable(){
+ // 與「釋」按鈕搜尋「省」相同：只查主表第七欄。
+ const matches=[];
+ for(let i=0;i<mainData.length;i++){
+  if(searchValue(mainData[i],7).includes('省'))matches.push({kind:'main',index:i});
+ }
+ const scroll=$('sheng-results');
+ const scrollTop=scroll.scrollTop;
+ const visibleCount=shengBody.querySelectorAll('tr[data-kind]').length;
+ shengBody.replaceChildren();
+ // 批量取代時保留已展開的行數與捲動位置。
+ renderSearchResults(0,shengBody,matches,Math.max(100,visibleCount));
+ scroll.scrollTop=scrollTop;
+}
+function renderSearchResults(offset,body=searchBody,matches=searchMatches,pageSize=100){
+ const fragment=document.createDocumentFragment();
+ const end=Math.min(offset+pageSize,matches.length);
  for(let k=offset;k<end;k++){
-  const {kind,index}=searchMatches[k];
+  const {kind,index}=matches[k];
   fragment.appendChild(createSearchRow(kind,index));
  }
- if(end<searchMatches.length){
+ if(end<matches.length){
   const tr=document.createElement('tr');
   const td=tr.insertCell();
   td.colSpan=7;
   const b=document.createElement('button');
   b.type='button';
-  b.textContent=`更多（${end} / ${searchMatches.length}）`;
-  b.addEventListener('click',()=>{tr.remove();renderSearchResults(end);});
+  b.textContent=`更多（${end} / ${matches.length}）`;
+  b.addEventListener('click',()=>{tr.remove();renderSearchResults(end,body,matches);});
   td.appendChild(b);
   fragment.appendChild(tr);
  }
- searchBody.appendChild(fragment);
+ body.appendChild(fragment);
 }
 function findSecondColumnMatches(q){
  if(!q)return [];
@@ -737,6 +758,7 @@ $('cpb').addEventListener('click',()=>{
   renderedEnd=-1;
   renderVisible(true);
   renderExtra();
+  renderShengTable();
   summarySearch='';
   updateBg();
   searchBody.replaceChildren();
@@ -872,6 +894,9 @@ async function parseData(text,sw){
  mainBody.replaceChildren();
  searchBody.replaceChildren();
  renderExtra();
+ shengBody.replaceChildren();
+ $('sheng-results').scrollTop=0;
+ renderShengTable();
  progress(90,'正在計算差異字元');
  updateBg();
  progress(95,'正在初始化虛擬捲動');
