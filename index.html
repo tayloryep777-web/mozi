@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="mozi-xungu-revision" content="20261204-3">
+  <meta name="mozi-xungu-revision" content="20261204-4">
   <title>說文解字</title>
   <style>
     * { box-sizing: border-box; }
@@ -2934,29 +2934,41 @@ loadData();
     });
   &lt;/script&gt;
 &lt;style&gt;
+  /* 訓詁結果直向排列，長文字在區塊內換行。 */
   #xunguResults {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    min-width: 0;
+    overflow-x: visible;
+    overflow-wrap: anywhere;
   }
   #xunguResults .kaom-row {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
+    min-width: 0;
   }
-  #xunguResults .kaom-row &gt; table {
-    flex: 1 0 220px;
-    width: 0;
-    min-width: 220px;
+  #xunguResults table {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     margin: 0;
     table-layout: fixed;
   }
   #xunguResults .kaom-row th {
     text-align: center;
   }
-  #xunguResults .kaom-row td {
+  #xunguResults th,
+  #xunguResults td,
+  #xunguResults button,
+  #xunguResults .box_div {
     white-space: normal;
     overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  #xunguResults .box_div {
+    max-width: calc(100% - 12px);
+  }
+  #xunguResults button {
+    max-width: 100%;
   }
 &lt;/style&gt;
 
