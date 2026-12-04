@@ -1976,5 +1976,196 @@
 })();
 </script>
 
+<style>
+  #bookForm,
+  #originalBook,
+  #ziResults .zit-graph-controls {
+    display: none !important;
+  }
+
+  .book-image-button {
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: inherit !important;
+    font: inherit !important;
+    text-align: inherit;
+    cursor: pointer;
+  }
+
+  #ziResults .zit-char,
+  #ziResults .zit-char:hover,
+  #ziResults .zit-graph-static {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: default;
+  }
+
+  .book-image-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #f3f4f6;
+  }
+
+  #bookResults {
+    padding-block: 0;
+  }
+
+  #bookResults img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: max(1px, calc(100vh - var(--book-bar-height, 50px)));
+    max-height: max(1px, calc(100dvh - var(--book-bar-height, 50px)));
+    margin: 0 auto;
+    object-fit: contain;
+  }
+</style>
+
+<script>
+(() => {
+  'use strict';
+  const get = id => document.getElementById(id);
+  const zones = ['xunguResults', 'shuowenResults', 'ziResults']
+    .map(get).filter(Boolean);
+  const status = get('xunguStatus');
+  const bookBar = get('bookResults')?.closest('section')?.querySelector('.bar');
+  bookBar?.classList.add('book-image-toolbar');
+
+  function fitBookImage() {
+    if (bookBar) {
+      const height = Math.ceil(bookBar.getBoundingClientRect().height);
+      document.documentElement.style.setProperty('--book-bar-height', height + 'px');
+    }
+  }
+  if (bookBar && window.ResizeObserver) {
+    new window.ResizeObserver(fitBookImage).observe(bookBar);
+  }
+  window.addEventListener('resize', fitBookImage);
+
+  document.querySelectorAll('.bar > a:not(#originalBook)')
+    .forEach(link => link.remove());
+
+  const original = get('originalBook');
+  if (original) {
+    const placeholder = document.createElement('span');
+    placeholder.id = 'originalBook';
+    placeholder.hidden = true;
+    original.replaceWith(placeholder);
+  }
+  if (get('bookForm')) get('bookForm').hidden = true;
+
+  const observer = new MutationObserver(cleanPage);
+
+  function watch() {
+    for (const zone of zones) {
+      observer.observe(zone, { childList: true, subtree: true });
+    }
+    if (status) {
+      observer.observe(status, {
+        childList: true, subtree: true, characterData: true
+      });
+    }
+  }
+
+  function cleanPage() {
+    observer.disconnect();
+    for (const zone of zones) {
+      for (const link of zone.querySelectorAll('a')) {
+        const button = !!link.dataset.bookUrl;
+        const replacement = document.createElement(button ? 'button' : 'span');
+        if (button) {
+          replacement.type = 'button';
+          replacement.className = 'book-image-button';
+          replacement.dataset.bookUrl = link.dataset.bookUrl;
+          replacement.title = '在本頁查看書影';
+        }
+        replacement.append(...link.childNodes);
+        link.replaceWith(replacement);
+      }
+    }
+
+    const zi = get('ziResults');
+    if (zi) {
+      for (const button of zi.querySelectorAll('button.zit-char')) {
+        const span = document.createElement('span');
+        span.className = 'zit-char';
+        span.append(...button.childNodes);
+        button.replaceWith(span);
+      }
+      for (const item of zi.querySelectorAll('.zit-graph-link')) {
+        const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        group.setAttribute('class', 'zit-graph-static');
+        group.append(...item.childNodes);
+        item.replaceWith(group);
+      }
+      zi.querySelectorAll('.zit-graph-controls').forEach(node => node.remove());
+      for (const hint of zi.querySelectorAll('.zit-muted')) {
+        if (hint.textContent.startsWith('点击图中的字')) {
+          hint.textContent = '可橫向捲動查看圖譜。';
+        }
+      }
+    }
+    if (status && status.textContent.includes('書影連結')) {
+      status.textContent = status.textContent.replace(/書影連結/g, '書影');
+    }
+    watch();
+  }
+
+  for (const id of ['xunguResults', 'shuowenResults']) {
+    get(id)?.addEventListener('click', event => {
+      const item = event.target.closest?.('[data-book-url]');
+      if (!item) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      openBook(item.dataset.bookUrl);
+    }, true);
+  }
+
+  if (window.ZiTools) {
+    const render = window.ZiTools.render;
+    window.ZiTools.render = function (word, container, options = {}) {
+      return render.call(this, word, container, { ...options, onSearch: null });
+    };
+  }
+
+  const loadBook = openBook;
+  let imageRequest = 0;
+  openBook = async function (value) {
+    const request = ++imageRequest;
+    await loadBook(value);
+    const container = get('bookResults');
+    const image = container?.querySelector('img');
+    if (
+      request !== imageRequest ||
+      get('bookStatus')?.classList.contains('error') ||
+      container?.getAttribute('aria-busy') === 'true' ||
+      !image?.complete || !image.naturalWidth
+    ) return;
+
+    requestAnimationFrame(() => {
+      if (
+        request === imageRequest &&
+        image.isConnected && container.contains(image)
+      ) {
+        fitBookImage();
+        window.scrollTo({
+          top: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight),
+          behavior: 'smooth'
+        });
+      }
+    });
+  };
+
+  cleanPage();
+  fitBookImage();
+})();
+</script>
+
 </body>
 </html>
