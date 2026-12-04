@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>說文解字 · 訓詁查詢</title>
+  <meta name="mozi-xungu-revision" content="20261204-2">
+  <title>說文解字 · 訓詁查詢 · 修正版2</title>
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
@@ -36,7 +37,7 @@
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
 &lt;title&gt;說文解字&lt;/title&gt;
 &lt;style&gt;
-:root{--font-size:20pt;--shuowen:&quot;Shuo Wen CBDT&quot;;--font:&quot;TW-MOE-Std-Kai&quot;,&quot;Jigmo&quot;,&quot;Jigmo2&quot;,&quot;Jigmo3&quot;;--row-height:2ic;--w1:3ic;--w2:1ic;--w3:1ic;--w4:1ic;--w5:2ic;--w6:3ic}
+:root{--font-size:20pt;--shuowen:&quot;Shuo Wen CBDT&quot;;--font:&quot;TW-MOE-Std-Kai&quot;,&quot;Jigmo&quot;,&quot;Jigmo2&quot;,&quot;Jigmo3&quot;;--row-height:2ic;--w1:3ic;--w2:1ic;--w3:1ic;--w4:1ic;--w5:2ic;--w6:3ic;--grid-border:1px;--grid-color:#ccc}
 *{box-sizing:border-box}
 html{width:100%;height:100%;overflow:hidden}
 body{margin:0;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;font:var(--font-size) var(--font)}
@@ -53,29 +54,29 @@ main{flex:1;min-width:0;min-height:0;overflow-x:auto;overflow-y:auto;position:re
 #sheng-results{height:25%;flex:0 0 25%;min-width:0;min-height:0;overflow-x:auto;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none}
 footer{height:25%;flex-shrink:0;display:flex;min-width:0;min-height:0;overflow:hidden}
 #results{flex:0 0 auto;max-height:25vh;min-width:0;overflow:auto}
-#mozi2-scroll{flex:0 0 auto;width:6ic;min-width:6ic;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none}
-#mozi,#cfa,#sheng,#mozi2{table-layout:fixed;border-collapse:collapse;border-spacing:0;font-size:inherit}
-#mozi,#cfa,#sheng{width:100%}
-#cfa{--jump-width:1.5ic;min-height:100%;min-width:calc(var(--w1) + var(--w2) + var(--w3) + var(--w4) + var(--w5) + var(--w6) + 1ic + var(--jump-width))}
-#cfa col:nth-child(8){width:var(--jump-width)}
+#mozi2-scroll{flex:0 0 auto;width:calc(6ic + 5 * var(--grid-border));min-width:calc(6ic + 5 * var(--grid-border));min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none}
+#mozi,#cfa,#sheng,#mozi2{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:inherit;border-top:var(--grid-border) solid var(--grid-color);border-left:var(--grid-border) solid var(--grid-color)}
+#mozi,#cfa,#sheng{width:100%;min-width:calc(var(--w1) + var(--w2) + var(--w3) + var(--w4) + var(--w5) + var(--w6) + 1ic + 8 * var(--grid-border))}
+#cfa{--jump-width:1.5ic;min-height:100%;min-width:calc(var(--w1) + var(--w2) + var(--w3) + var(--w4) + var(--w5) + var(--w6) + 1ic + var(--jump-width) + 9 * var(--grid-border))}
+#cfa col:nth-child(8){width:calc(var(--jump-width) + var(--grid-border))}
 #cfa td:nth-child(8){position:sticky;right:0;text-align:center;background:Canvas}
 #cfa .jump-to-source{min-width:1.3ic;min-height:1.4ic;padding:0;border:1px solid currentColor;border-radius:.15em;cursor:pointer}
 #cfa .jump-to-source:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
-#mozi2{width:6ic}
-:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(1){width:var(--w1)}
-:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(2){width:var(--w2)}
-:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(3){width:var(--w3)}
-:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(4){width:var(--w4)}
-:is(#mozi,#cfa,#sheng) col:nth-child(5){width:var(--w5)}
-:is(#mozi,#cfa,#sheng) col:nth-child(6){width:var(--w6)}
-:is(#mozi,#cfa,#sheng,#mozi2) td{padding:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word;vertical-align:middle;min-width:0}
+#mozi2{width:calc(6ic + 5 * var(--grid-border))}
+:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(1){width:calc(var(--w1) + var(--grid-border))}
+:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(2){width:calc(var(--w2) + var(--grid-border))}
+:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(3){width:calc(var(--w3) + var(--grid-border))}
+:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(4){width:calc(var(--w4) + var(--grid-border))}
+:is(#mozi,#cfa,#sheng) col:nth-child(5){width:calc(var(--w5) + var(--grid-border))}
+:is(#mozi,#cfa,#sheng) col:nth-child(6){width:calc(var(--w6) + var(--grid-border))}
+:is(#mozi,#cfa,#sheng,#mozi2) td{border-right:var(--grid-border) solid var(--grid-color);border-bottom:var(--grid-border) solid var(--grid-color);padding:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word;vertical-align:middle;min-width:0}
 :is(#mozi,#cfa,#sheng,#mozi2) td:nth-child(1){font-family:&quot;華瑞小篆體&quot;,&quot;Jigmo&quot;,&quot;Jigmo2&quot;,&quot;Jigmo3&quot;}
 :is(#mozi,#cfa,#sheng,#mozi2) td:nth-child(2),:is(#mozi,#cfa,#sheng,#mozi2) td:nth-child(3),:is(#mozi,#cfa,#sheng,#mozi2) td:nth-child(4){font-family:&quot;TW-MOE-Std-Kai&quot;,&quot;Jigmo&quot;,&quot;Jigmo2&quot;,&quot;Jigmo3&quot;}
 :is(#mozi,#cfa,#sheng) td:nth-child(5){font-family:var(--shuowen),&quot;Jigmo&quot;,&quot;Jigmo2&quot;,&quot;Jigmo3&quot;}
 :is(#mozi,#cfa,#sheng) td:nth-child(6),:is(#mozi,#cfa,#sheng) td:nth-child(7){font-family:var(--font)}
 #mozi tr.data-row{min-height:var(--row-height)}
 #mozi tr.data-row td{height:auto;min-height:var(--row-height);white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
-#mozi tr.spacer td{padding:0;height:0;min-height:0;line-height:0;font-size:0;overflow:hidden}
+#mozi tr.spacer td{border:0;padding:0;height:0;min-height:0;line-height:0;font-size:0;overflow:hidden}
 .char{font:inherit;padding:0;margin:0;background:transparent;cursor:pointer;color:inherit;touch-action:manipulation;user-select:none;-webkit-user-select:none;min-width:1ic;min-height:1ic;white-space:normal;overflow-wrap:anywhere;word-break:break-word;vertical-align:middle}
 :is(#mozi,#cfa,#sheng,#mozi2) td:has(&gt;button[data-edit])&gt;button{display:block;width:100%;min-height:1.5ic;text-align:center}
 #cf,#replace-char{min-width:2ic}
@@ -83,7 +84,8 @@ footer{height:25%;flex-shrink:0;display:flex;min-width:0;min-height:0;overflow:h
 #mozi2 tr[data-add] button{display:block;width:100%;font:inherit}
 .char-list{min-width:0;min-height:0;margin:0;overflow-x:hidden;overflow-y:auto;overflow-wrap:anywhere;word-break:break-word;overscroll-behavior:contain;font:inherit}
 #header-chars{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);min-width:0;min-height:1lh}
-#header-chars .char-list{white-space:nowrap;overflow-x:auto;overflow-y:hidden;overflow-wrap:normal;word-break:normal}
+#header-chars .char-list{display:flex;flex-wrap:nowrap;align-items:center;white-space:nowrap;overflow-x:auto;overflow-y:hidden;overflow-wrap:normal;word-break:normal;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+#header-chars .char{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal;word-break:normal;touch-action:pan-x pan-y}
 #cp{padding-inline-end:1ic}
 #shw,#zgn{flex:1 1 0}
 #token{width:1ic;max-width:100%;font:inherit;border:0;outline:none}
@@ -119,6 +121,7 @@ body:not(.ready)&gt;header,body:not(.ready)&gt;#results,body:not(.ready)&gt;main
  &lt;button id=&quot;cfb2&quot;&gt;文&lt;/button&gt;
  &lt;button id=&quot;cfb3&quot;&gt;重&lt;/button&gt;
  &lt;button id=&quot;cfb4&quot;&gt;釋&lt;/button&gt;
+ &lt;button id=&quot;xungu-search&quot; type=&quot;button&quot; title=&quot;查詢訓詁&quot; aria-label=&quot;查詢訓詁&quot;&gt;訓&lt;/button&gt;
  &lt;button id=&quot;replace-char&quot; class=&quot;char&quot;&gt;&lt;/button&gt;
  &lt;button id=&quot;cpb&quot;&gt;變&lt;/button&gt;
  &lt;input id=&quot;token&quot; type=&quot;password&quot; placeholder=&quot;钥&quot; autocomplete=&quot;off&quot;&gt;
@@ -127,7 +130,7 @@ body:not(.ready)&gt;header,body:not(.ready)&gt;#results,body:not(.ready)&gt;main
  &lt;/div&gt;
  &lt;div id=&quot;header-counts&quot;&gt;&lt;span id=&quot;shw-count&quot; title=&quot;shw 字符數&quot; aria-label=&quot;shw 字符數&quot;&gt;0&lt;/span&gt;&lt;span id=&quot;zgn-count&quot; title=&quot;zgn 字符數&quot; aria-label=&quot;zgn 字符數&quot;&gt;0&lt;/span&gt;&lt;/div&gt;
  &lt;/div&gt;
- &lt;div id=&quot;header-chars&quot;&gt;&lt;div id=&quot;cp&quot; class=&quot;char-list&quot;&gt;&lt;/div&gt;&lt;div id=&quot;bg&quot; class=&quot;char-list&quot;&gt;&lt;/div&gt;&lt;div id=&quot;diff&quot; class=&quot;char-list&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+ &lt;div id=&quot;header-chars&quot;&gt;&lt;div id=&quot;cp&quot; class=&quot;char-list&quot; tabindex=&quot;0&quot; aria-label=&quot;cp 字符，可左右捲動&quot;&gt;&lt;/div&gt;&lt;div id=&quot;bg&quot; class=&quot;char-list&quot; tabindex=&quot;0&quot; aria-label=&quot;bg 字符，可左右捲動&quot;&gt;&lt;/div&gt;&lt;div id=&quot;diff&quot; class=&quot;char-list&quot; tabindex=&quot;0&quot; aria-label=&quot;差異字符，可左右捲動&quot;&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;/header&gt;
 &lt;div id=&quot;results&quot;&gt;
  &lt;table id=&quot;cfa&quot;&gt;&lt;colgroup&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;/colgroup&gt;&lt;tbody&gt;&lt;/tbody&gt;&lt;/table&gt;
@@ -798,6 +801,21 @@ $(&#x27;cfb1&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;searchColumn([2],t
 $(&#x27;cfb2&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;searchColumn([3,4],true));
 $(&#x27;cfb3&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;searchColumn([6]));
 $(&#x27;cfb4&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;searchColumn([7]));
+$(&#x27;xungu-search&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;{
+ const word=getSearch().trim();
+ if(!word){status(&#x27;請先在左側查詢字框填入漢字&#x27;);return;}
+ window.parent.postMessage({type:&#x27;mozi-xungu-search&#x27;,word},&#x27;*&#x27;);
+ status(&#x27;正在查詢訓詁：&#x27;+word);
+});
+for(const list of document.querySelectorAll(&#x27;#header-chars .char-list&#x27;)){
+ list.addEventListener(&#x27;wheel&#x27;,event=&gt;{
+  if(event.ctrlKey||event.metaKey||event.shiftKey||Math.abs(event.deltaX)&gt;=Math.abs(event.deltaY)||list.scrollWidth&lt;=list.clientWidth)return;
+  const before=list.scrollLeft;
+  const unit=event.deltaMode===1?parseFloat(getComputedStyle(list).fontSize):event.deltaMode===2?list.clientWidth:1;
+  list.scrollLeft+=event.deltaY*unit;
+  if(list.scrollLeft!==before)event.preventDefault();
+ },{passive:false});
+}
 $(&#x27;cpb&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;{
  const q=getSearch();
  if(!q)return;
@@ -917,6 +935,7 @@ async function loadFonts(){
    }
    if(face.status!==&#x27;loaded&#x27;)throw Error(&#x27;字型載入失敗：&#x27;+family);
    document.fonts.add(face);
+   window.parent.postMessage({type:&#x27;mozi-fonts-ready&#x27;},&#x27;*&#x27;);
   }
  }finally{db?.close();}
  progress(35,&#x27;字型檔案已載入&#x27;);
@@ -1067,6 +1086,8 @@ loadData();
   &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
   &lt;title&gt;訓詁與說文查詢&lt;/title&gt;
   &lt;style&gt;
+    :root { --mozi-font: &quot;TW-MOE-Std-Kai&quot;, &quot;Jigmo&quot;, &quot;Jigmo2&quot;, &quot;Jigmo3&quot;; }
+    html, body, body * { font-family: var(--mozi-font) !important; }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     html, body { margin: 0; }
@@ -1226,23 +1247,7 @@ loadData();
   &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
-  &lt;header&gt;
-    &lt;h1&gt;訓詁與說文查詢&lt;/h1&gt;
-    &lt;form id=&quot;searchForm&quot;&gt;
-      &lt;div class=&quot;search-row&quot;&gt;
-        &lt;input
-          id=&quot;searchInput&quot;
-          type=&quot;search&quot;
-          placeholder=&quot;輸入漢字或詞語，同時查詢訓詁與說文&quot;
-          aria-label=&quot;搜尋字詞&quot;
-          autocomplete=&quot;off&quot;
-          maxlength=&quot;100&quot;
-          required
-        &gt;
-        &lt;button id=&quot;searchButton&quot; type=&quot;submit&quot;&gt;搜尋&lt;/button&gt;
-      &lt;/div&gt;
-    &lt;/form&gt;
-  &lt;/header&gt;
+
 
   &lt;main&gt;
     &lt;div id=&quot;ziResults&quot; aria-label=&quot;字統查詢結果&quot;&gt;&lt;/div&gt;
@@ -1667,8 +1672,6 @@ loadData();
     ]);
 
     const byId = id =&gt; document.getElementById(id);
-    const form = byId(&#x27;searchForm&#x27;);
-    const searchInput = byId(&#x27;searchInput&#x27;);
 
     let searchController = null;
     let bookController = null;
@@ -2635,22 +2638,9 @@ loadData();
       throw new Error(&#x27;這個連結不是可辨識的書影頁。&#x27;);
     }
 
-    searchInput.addEventListener(&#x27;input&#x27;, () =&gt; {
-      searchInput.setCustomValidity(&#x27;&#x27;);
-    });
-
-    form.addEventListener(&#x27;submit&#x27;, async event =&gt; {
-      event.preventDefault();
-
-      const word = searchInput.value.trim();
-
-      if (!word || [...word].length &gt; 50) {
-        searchInput.setCustomValidity(&#x27;請輸入 1 至 50 個字符&#x27;);
-        searchInput.reportValidity();
-        return;
-      }
-
-      searchInput.value = word;
+    async function runSearch(value) {
+      const word = String(value || &#x27;&#x27;).trim();
+      if (!word || [...word].length &gt; 50) return;
 
       if (searchController) {
         searchController.abort();
@@ -2730,14 +2720,14 @@ loadData();
       ]);
 
       clearTimeout(timer);
-    });
+    }
 
     function ziSearch(character) {
       if (typeof character !== &#x27;string&#x27; || !character.trim()) return;
-      searchInput.value = character;
-      searchInput.setCustomValidity(&#x27;&#x27;);
-      form.requestSubmit();
+      runSearch(character);
     }
+
+    window.searchXunguPage = ziSearch;
 
     window.ZiTools.placeholder(byId(&#x27;ziResults&#x27;));
 
@@ -3328,5 +3318,47 @@ loadData();
 &lt;/body&gt;
 &lt;/html&gt;
 "></iframe>
+
+  <script>
+  (() => {
+    const mozi = document.getElementById('mozi-pane');
+    const xungu = document.getElementById('xungu-pane');
+    const sharedFamilies = new Set(['TW-MOE-Std-Kai', 'Jigmo', 'Jigmo2', 'Jigmo3']);
+    let pendingWord = '';
+
+    function syncFonts() {
+      const source = mozi.contentDocument;
+      const target = xungu.contentDocument;
+      if (!source?.documentElement || !target?.documentElement) return;
+      const family = getComputedStyle(source.documentElement).getPropertyValue('--font').trim();
+      if (family) target.documentElement.style.setProperty('--mozi-font', family);
+      for (const face of source.fonts) {
+        if (face.status === 'loaded' && sharedFamilies.has(face.family.replace(/^['"]|['"]$/g, ''))) {
+          target.fonts.add(face);
+        }
+      }
+    }
+
+    function flushSearch() {
+      if (!pendingWord || typeof xungu.contentWindow.searchXunguPage !== 'function') return;
+      const word = pendingWord;
+      pendingWord = '';
+      xungu.contentWindow.searchXunguPage(word);
+      xungu.contentWindow.scrollTo({top: 0, behavior: 'auto'});
+    }
+
+    window.addEventListener('message', event => {
+      if (event.source !== mozi.contentWindow) return;
+      if (event.data?.type === 'mozi-fonts-ready') syncFonts();
+      if (event.data?.type === 'mozi-xungu-search' && typeof event.data.word === 'string') {
+        pendingWord = event.data.word.trim();
+        flushSearch();
+      }
+    });
+    mozi.addEventListener('load', syncFonts);
+    xungu.addEventListener('load', () => { syncFonts(); flushSearch(); });
+    syncFonts();
+  })();
+  </script>
 </body>
 </html>
