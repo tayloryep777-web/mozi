@@ -2167,5 +2167,60 @@
 })();
 </script>
 
+<style>
+  #ziResults .zit-rel-group > summary {
+    display: block;
+    list-style: none;
+  }
+
+  #ziResults .zit-rel-group > summary::marker {
+    content: '';
+  }
+
+  #ziResults .zit-rel-group > summary::-webkit-details-marker {
+    display: none;
+  }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById('ziResults');
+  if (!root) return;
+
+  function isCharacter(value) {
+    const chars = Array.from(value);
+    if (chars.length === 1) return true;
+    if (chars.length !== 2) return false;
+
+    const code = chars[1].codePointAt(0);
+    return (code >= 0xFE00 && code <= 0xFE0F) ||
+           (code >= 0xE0100 && code <= 0xE01EF);
+  }
+
+  const observer = new MutationObserver(showCharacters);
+
+  function showCharacters() {
+    observer.disconnect();
+
+    for (const glyph of root.querySelectorAll('[data-zit-glyph]')) {
+      const value = glyph.dataset.zitGlyph || '';
+      if (!isCharacter(value)) continue;
+
+      if (
+        glyph.childNodes.length !== 1 ||
+        glyph.firstChild.nodeType !== 3 ||
+        glyph.firstChild.textContent !== value
+      ) {
+        glyph.textContent = value;
+      }
+    }
+
+    observer.observe(root, { childList: true, subtree: true });
+  }
+
+  showCharacters();
+})();
+</script>
+
 </body>
 </html>
