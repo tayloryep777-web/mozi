@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="mozi-xungu-revision" content="20261204-4">
+  <meta name="mozi-xungu-revision" content="20261204-5">
   <title>說文解字</title>
   <style>
     * { box-sizing: border-box; }
@@ -313,6 +313,14 @@ async function copy(s){
   status(&#x27;已複製到網頁內部剪貼簿：&#x27;+s);
  }
 }
+// 接收訓詁區複製的字元，供原有的長按貼上操作使用。
+window.addEventListener(&#x27;message&#x27;,event=&gt;{
+ if(event.source!==window.parent||event.data?.type!==&#x27;xungu-copy-character&#x27;)return;
+ const {text,systemCopied}=event.data;
+ if(typeof text!==&#x27;string&#x27;||!text||text.length&gt;128)return;
+ clipboard=text;
+ if(typeof systemCopied===&#x27;boolean&#x27;)status((systemCopied?&#x27;已複製：&#x27;:&#x27;已複製到網頁內部剪貼簿：&#x27;)+text);
+});
 async function paste(){
  try{return first(await navigator.clipboard.readText());}
  catch(e){console.error(e);status(&#x27;無法讀取系統剪貼簿&#x27;);return null;}
@@ -3336,6 +3344,178 @@ loadData();
 })();
 &lt;/script&gt;
 
+&lt;style&gt;
+  #xunguResults, #shuowenResults, #ziResults .zit-char, #ziResults .zit-glyph {
+    cursor: pointer;
+  }
+&lt;/style&gt;
+&lt;script&gt;
+(() =&gt; {
+  &#x27;use strict&#x27;;
+
+  const ignored = &#x27;button,input,select,textarea,a,[data-book-url],summary,[role=&quot;button&quot;],dialog,#character-copy-status&#x27;;
+  const segmenter = typeof Intl.Segmenter === &#x27;function&#x27;
+    ? new Intl.Segmenter(&#x27;zh-Hant-TW&#x27;, { granularity: &#x27;grapheme&#x27; })
+    : null;
+  let gesture = null;
+  let feedback = null;
+  let feedbackTimer = null;
+  let copyVersion = 0;
+
+  function segments(text) {
+    if (segmenter) return Array.from(segmenter.segment(text));
+    const result = [];
+    let index = 0;
+    for (const character of text) {
+      if (result.length &amp;&amp; /[\p{M}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/u.test(character)) {
+        result[result.length - 1].segment += character;
+      } else {
+        result.push({ segment: character, index });
+      }
+      index += character.length;
+    }
+    return result;
+  }
+
+  function isVisibleCharacter(value) {
+    return value &amp;&amp; !/^[\p{White_Space}\p{Cc}\p{Cf}]+$/u.test(value);
+  }
+
+  function containsPoint(rect, x, y) {
+    return rect.width &gt; 0 &amp;&amp; rect.height &gt; 0 &amp;&amp;
+      x &gt;= rect.left &amp;&amp; x &lt;= rect.right &amp;&amp; y &gt;= rect.top &amp;&amp; y &lt;= rect.bottom;
+  }
+
+  function characterAtPoint(target, x, y) {
+    const glyph = target.closest(&#x27;[data-zit-glyph]&#x27;);
+    const value = glyph?.dataset.zitGlyph || &#x27;&#x27;;
+    if (isVisibleCharacter(value) &amp;&amp; segments(value).length === 1 &amp;&amp;
+        containsPoint(glyph.getBoundingClientRect(), x, y)) {
+      return value;
+    }
+
+    let node = null;
+    let offset = 0;
+    if (typeof document.caretPositionFromPoint === &#x27;function&#x27;) {
+      const position = document.caretPositionFromPoint(x, y);
+      node = position?.offsetNode;
+      offset = position?.offset || 0;
+    }
+    if ((!node || node.nodeType !== 3) &amp;&amp; typeof document.caretRangeFromPoint === &#x27;function&#x27;) {
+      const caret = document.caretRangeFromPoint(x, y);
+      node = caret?.startContainer;
+      offset = caret?.startOffset || 0;
+    }
+    if (!node || node.nodeType !== 3 || !target.contains(node) ||
+        node.parentElement?.closest(ignored)) return &#x27;&#x27;;
+
+    const parts = segments(node.data);
+    const index = parts.findIndex(part =&gt; offset &lt;= part.index + part.segment.length);
+    if (index &lt; 0) return &#x27;&#x27;;
+    const range = document.createRange();
+    // 插入位置可能落在字元前方或後方；只接受實際位於點擊座標的字元。
+    for (const candidate of [index, index + 1, index - 1]) {
+      const part = parts[candidate];
+      if (!part || !isVisibleCharacter(part.segment)) continue;
+      range.setStart(node, part.index);
+      range.setEnd(node, part.index + part.segment.length);
+      if (Array.from(range.getClientRects()).some(rect =&gt; containsPoint(rect, x, y))) {
+        return part.segment;
+      }
+    }
+    return &#x27;&#x27;;
+  }
+
+  function legacyCopy(text) {
+    const selection = window.getSelection();
+    const ranges = [];
+    for (let i = 0; selection &amp;&amp; i &lt; selection.rangeCount; i++) {
+      ranges.push(selection.getRangeAt(i).cloneRange());
+    }
+    const active = document.activeElement;
+    const input = document.createElement(&#x27;textarea&#x27;);
+    input.value = text;
+    input.readOnly = true;
+    input.style.cssText = &#x27;position:fixed;left:-9999px;top:0;opacity:0&#x27;;
+    document.body.append(input);
+    let copied = false;
+    try {
+      input.select();
+      input.setSelectionRange(0, text.length);
+      copied = document.execCommand(&#x27;copy&#x27;);
+    } catch (_) {
+      copied = false;
+    } finally {
+      input.remove();
+      active?.focus?.({ preventScroll: true });
+      if (selection) {
+        selection.removeAllRanges();
+        ranges.forEach(range =&gt; selection.addRange(range));
+      }
+    }
+    return copied;
+  }
+
+  function showFeedback(message) {
+    if (!feedback) {
+      feedback = document.createElement(&#x27;div&#x27;);
+      feedback.id = &#x27;character-copy-status&#x27;;
+      feedback.setAttribute(&#x27;role&#x27;, &#x27;status&#x27;);
+      feedback.setAttribute(&#x27;aria-live&#x27;, &#x27;polite&#x27;);
+      feedback.style.cssText = &#x27;position:fixed;right:12px;bottom:12px;z-index:10000;max-width:calc(100% - 24px);padding:5px 9px;border:1px solid #bbb;border-radius:4px;background:Canvas;color:CanvasText;font-size:14px;overflow-wrap:anywhere;pointer-events:none&#x27;;
+      document.body.append(feedback);
+    }
+    feedback.textContent = message;
+    feedback.hidden = false;
+    clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(() =&gt; { feedback.hidden = true; }, 1800);
+  }
+
+  async function copyCharacter(text) {
+    const version = ++copyVersion;
+    // 先同步說文區的內部剪貼簿；系統複製仍在本次點擊事件內執行。
+    window.parent.postMessage({ type: &#x27;xungu-copy-character&#x27;, text }, &#x27;*&#x27;);
+    let systemCopied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        systemCopied = true;
+      }
+    } catch (_) {
+      systemCopied = false;
+    }
+    if (version !== copyVersion) return;
+    if (!systemCopied) systemCopied = legacyCopy(text);
+    window.parent.postMessage({ type: &#x27;xungu-copy-character&#x27;, text, systemCopied }, &#x27;*&#x27;);
+    showFeedback((systemCopied ? &#x27;已複製：&#x27; : &#x27;已複製到網頁內部剪貼簿：&#x27;) + text);
+  }
+
+  document.addEventListener(&#x27;pointerdown&#x27;, event =&gt; {
+    gesture = event.isPrimary &amp;&amp; event.button === 0
+      ? { x: event.clientX, y: event.clientY, pointerId: event.pointerId, moved: false }
+      : null;
+  }, { passive: true });
+  document.addEventListener(&#x27;pointermove&#x27;, event =&gt; {
+    if (gesture?.pointerId === event.pointerId &amp;&amp;
+        Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) &gt; 10) {
+      gesture.moved = true;
+    }
+  }, { passive: true });
+  document.addEventListener(&#x27;pointercancel&#x27;, () =&gt; { gesture = { moved: true }; });
+  document.addEventListener(&#x27;click&#x27;, async event =&gt; {
+    const moved = gesture?.moved;
+    gesture = null;
+    const target = event.target;
+    if (moved || event.defaultPrevented || event.button !== 0 || event.detail === 0 ||
+        event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+        !target?.closest || target.closest(ignored) ||
+        (window.getSelection() &amp;&amp; !window.getSelection().isCollapsed)) return;
+    const text = characterAtPoint(target, event.clientX, event.clientY);
+    if (text) await copyCharacter(text);
+  });
+})();
+
+&lt;/script&gt;
 &lt;/body&gt;
 &lt;/html&gt;
 "></iframe>
@@ -3369,6 +3549,13 @@ loadData();
     }
 
     window.addEventListener('message', event => {
+      if (event.source === xungu.contentWindow && event.data?.type === 'xungu-copy-character') {
+        const {text, systemCopied} = event.data;
+        if (typeof text === 'string' && text && text.length <= 128) {
+          mozi.contentWindow.postMessage({type: 'xungu-copy-character', text, systemCopied}, '*');
+        }
+        return;
+      }
       if (event.source !== mozi.contentWindow) return;
       if (event.data?.type === 'mozi-fonts-ready') syncFonts();
       if (event.data?.type === 'mozi-xungu-search' && typeof event.data.word === 'string') {
