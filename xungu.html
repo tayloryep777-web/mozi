@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <meta name="xungu-version" content="2026-12-04-pages">
+  <meta name="xungu-version" content="2026-12-04-zi-sections">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>訓詁與說文查詢</title>
   <style>
@@ -184,6 +184,7 @@
   </header>
 
   <main>
+    <div id="ziResults" aria-label="字統查詢結果"></div>
     <section class="pane" aria-label="訓詁查詢結果">
       <div class="bar">
         <strong>訓詁查詢結果</strong>
@@ -258,6 +259,337 @@
       </div>
     </section>
   </main>
+
+  <script>
+/* zi.tools public-data reader. Source schema checked against zi.tools on 2026-12-04. */
+(function () {
+  'use strict';
+  const API = 'https://zi.tools';
+  const IMG = 'https://ziphoenicia-1300189285.cos.ap-shanghai.myqcloud.com/';
+  const NS = 'http://www.w3.org/2000/svg';
+  const SECTIONS = [
+    ['ancestor', '構形分析'], ['origin', 'Origin 字源諸說'], ['swjz', '《說文解字》'],
+    ['multifunc', '漢語多功能字庫'], ['evolution', 'Evolution 字形演化'],
+    ['gallery', 'Gallery 字形'], ['relatives', 'Relatives 相關字'], ['kinship', 'Kinship 異體字圖譜']
+  ];
+  const TYPE = { X:'象形', Z:'指事', C:'重複', H:'會意', S:'形聲', B:'表音', F:'分化／異體', W:'未詳' };
+  const instances = new WeakMap();
+  let serial = 0;
+  function el(tag, text, cls) {
+    const n = document.createElement(tag);
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    if (cls) n.className = cls;
+    return n;
+  }
+  function sv(tag, attrs) {
+    const n = document.createElementNS(NS, tag);
+    Object.entries(attrs || {}).forEach(([k,v]) => n.setAttribute(k, String(v)));
+    return n;
+  }
+  function iesZi(value) {
+    const s = String(value || '');
+    let inHash = false;
+    for (let i=0; i<s.length; i++) {
+      if (s[i] === '#') inHash = true;
+      if (s[i] === ')' && inHash) { inHash = false; continue; }
+      if (s[i] === '(' && !inHash) return s.slice(0,i);
+    }
+    return s;
+  }
+  function installStyle() {
+    if (document.getElementById('zi-tools-style')) return;
+    const style = el('style'); style.id = 'zi-tools-style';
+    style.textContent = `
+      .zit-root{max-width:1200px;margin:0 auto;padding:10px 12px;color:#222;line-height:1.65;overflow-wrap:anywhere}
+      .zit-root *{box-sizing:border-box}.zit-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 12px}
+      .zit-root a{color:#27649b;text-decoration:none}.zit-root a:hover{text-decoration:underline}
+      .zit-root button{font:inherit;cursor:pointer;background:#fff;border:1px solid #ccc;border-radius:4px;padding:3px 10px;color:inherit}
+      .zit-root button:disabled{opacity:.35;cursor:default}.zit-root button[aria-pressed=true]{border-color:#467ca4;background:#eef6fb}
+      .zit-section{border-top:1px solid #ddd;padding:12px 0 18px;scroll-margin-top:100px}
+      .zit-heading{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:17px;font-weight:600}
+      .zit-muted{color:#777;font-size:14px}.zit-error{color:#a32626}.zit-glyph{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;min-width:1em}
+      .zit-glyph svg{height:1.2em;width:1.2em;fill:currentColor;vertical-align:middle}
+      .zit-root .zit-char{display:inline-flex;padding:1px 5px;align-items:center;gap:3px;border:0;background:transparent;color:#27649b}.zit-root .zit-char:hover{background:#edf5fa}
+      .zit-tree{display:flex;align-items:flex-start;gap:10px;overflow:auto;margin:5px 0;padding:5px 0}
+      .zit-tree ul{margin:0;padding:0 0 0 20px;border-left:1px solid #ccc;list-style:none}.zit-tree li{margin:4px 0}
+      .zit-tree-node{display:inline-flex;gap:6px;align-items:center}.zit-tree-node small{color:#888}
+      .zit-origin-row{margin:8px 0}.zit-origin-row strong{margin-right:7px}.zit-rich{white-space:pre-wrap}
+      .zit-swjz-group{margin:10px 0 18px}.zit-swjz-title{margin:8px 0 3px;color:#976300;font-size:14px}
+      .zit-swjz-inline{width:35px;height:35px;object-fit:contain;vertical-align:middle}.zit-seals{display:flex;gap:9px;flex-wrap:wrap;margin:8px 0}
+      .zit-seal{display:flex;flex-direction:column;align-items:center;font-size:12px}.zit-seal img{height:45px;max-width:60px;object-fit:contain}
+      .zit-gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px;margin:8px 0 15px}
+      .zit-figure{margin:0;text-align:center;font-size:12px;min-width:0}.zit-figure>.zit-image-button{display:flex;align-items:center;justify-content:center;height:105px;width:100%;background:#fff;border:0;padding:0}
+      .zit-figure img{max-height:100px;max-width:100%;object-fit:contain}.zit-figure figcaption{color:#777;line-height:1.4;margin-top:3px}
+      .zit-gallery-heading{font-size:15px;color:#976300;margin:9px 0 2px}.zit-rel-row{padding:5px 0;border-bottom:1px dotted #ddd}
+      .zit-rel-group{margin:6px 0 15px}.zit-rel-group>summary{cursor:pointer;font-weight:500}.zit-graph-scroll{overflow:auto;max-width:100%;background:white}
+      .zit-graph{display:block;max-width:none}.zit-graph-link{cursor:pointer;color:#222}.zit-graph-link:hover{color:#27649b}
+      .zit-graph-controls{display:flex;gap:6px;align-items:center;margin:8px 0}.zit-root details{margin:8px 0}.zit-root summary{cursor:pointer}
+      .zit-image-dialog{max-width:95vw;max-height:95vh;border:1px solid #bbb;border-radius:6px;padding:12px}.zit-image-dialog::backdrop{background:#0008}.zit-image-dialog img{display:block;max-width:90vw;max-height:80vh;object-fit:contain;margin:auto}
+      @media(max-width:600px){.zit-root{padding:8px}.zit-heading{font-size:16px}.zit-gallery-grid{grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:7px}}
+    `;
+    document.head.append(style);
+  }
+  function safeUrl(s, base = API) {
+    try { const u = new URL(String(s), base); return /^https?:$/.test(u.protocol) ? u : null; }
+    catch (_) { return null; }
+  }
+  function charLink(value, ctx, size) {
+    const word = iesZi(value), a = el('button', undefined, 'zit-char');
+    a.type='button';a.dataset.ziWord = word;
+    a.title = '查询 ' + word;
+    a.append(glyph(word, ctx, size));
+    a.addEventListener('click', () => { if (ctx.onSearch) ctx.onSearch(word); });
+    return a;
+  }
+  function glyph(value, ctx, size) {
+    const span = el('span', undefined, 'zit-glyph');
+    span.dataset.zitGlyph = String(value || '');
+    if (size) span.style.fontSize = size + 'px';
+    paintGlyph(span, ctx.font);
+    ctx.glyphs.push(span);
+    return span;
+  }
+  function paintGlyph(span, font) {
+    const value = span.dataset.zitGlyph || '', path = font[value];
+    span.replaceChildren();
+    if (typeof path === 'string' && path !== 'trunked' && /^[MmLlHhVvCcSsQqTtAaZz0-9.,+\-\seE|]+$/.test(path)) {
+      const svg = sv('svg', {viewBox:'0 0 200 200',role:'img','aria-label':value});
+      path.split('|').forEach(d => svg.append(sv('path',{d})));
+      span.append(svg);
+    } else span.textContent = value;
+  }
+  function refreshFonts(ctx) { if (!ctx.alive()) return; ctx.glyphs.forEach(n=>paintGlyph(n,ctx.font)); }
+  function external(label, url) {
+    return el('span',label,'zit-muted');
+  }
+  function rich(text, ctx) {
+    const fragment = document.createDocumentFragment();
+    const parsed = new DOMParser().parseFromString(String(text || ''),'text/html');
+    const allowed = new Set(['P','DIV','SPAN','BR','HR','B','STRONG','I','EM','SMALL','SUP','SUB','UL','OL','LI','TABLE','TBODY','THEAD','TR','TD','TH','A','IMG','BLOCKQUOTE']);
+    function copy(node, target) {
+      if (node.nodeType===3) {target.append(document.createTextNode(node.textContent));return;}
+      if (node.nodeType!==1 || ['SCRIPT','STYLE','IFRAME','OBJECT','SVG','MATH','TEMPLATE','FORM'].includes(node.tagName)) return;
+      if (!allowed.has(node.tagName)) {node.childNodes.forEach(c=>copy(c,target));return;}
+      let n=el(node.tagName==='A'?'span':node.tagName.toLowerCase());
+      if (node.tagName==='A') {
+        const u=safeUrl(node.getAttribute('href')||'');
+        if (u) {
+          const m=u.hostname==='zi.tools'&&u.pathname.match(/^\/zi\/([^/]+)$/);
+          if (m) {let w;try{w=decodeURIComponent(m[1]);}catch(_){w=m[1];}n=el('button',undefined,'zit-char');n.type='button';n.dataset.ziWord=w;n.addEventListener('click',()=>{if(ctx.onSearch)ctx.onSearch(w);});}
+        }
+      }
+      if (node.tagName==='IMG') {
+        const u=safeUrl(node.getAttribute('src')||'');
+        if(!u)return;n.src=u.href;n.alt=node.getAttribute('alt')||'';n.loading='lazy';n.style.maxWidth='100%';
+      }
+      ['colspan','rowspan'].forEach(k=>{const v=node.getAttribute(k);if(v&&/^\d{1,2}$/.test(v))n.setAttribute(k,v);});
+      node.childNodes.forEach(c=>copy(c,n));target.append(n);
+    }
+    parsed.body.childNodes.forEach(n=>copy(n,fragment));
+    return fragment;
+  }
+  async function request(path, payload, ctx) {
+    const options={signal:ctx.signal,credentials:'omit',mode:'cors'};
+    if(payload!==undefined){options.method='POST';options.headers={'Content-Type':'application/json'};options.body=JSON.stringify(payload);}
+    const response=await fetch(API+path,options);
+    if(!response.ok)throw new Error(response.status===404?'zi.tools 暂无此字资料':'zi.tools 请求失败（'+response.status+'）');
+    return response.json();
+  }
+  function empty(n,text='zi.tools 暂无这一栏资料。'){n.replaceChildren(el('p',text,'zit-muted'));}
+  function structure(container,ctx,prompt){
+    container.replaceChildren();container.classList.add('zit-root');
+    const toolbar=el('div',undefined,'zit-toolbar');container.append(toolbar);
+    const bodies={};const id='zit-'+(++serial);
+    SECTIONS.forEach(([key,title],i)=>{
+      const section=el('section',undefined,'zit-section');section.id=id+'-'+key;section.dataset.ziSection=key;
+      const heading=el('h2',undefined,'zit-heading');heading.append(el('span',title));
+      const body=el('div',undefined,'zit-body');bodies[key]=body;empty(body,prompt||'正在加载…');section.append(heading,body);container.append(section);
+    });
+    return {toolbar,bodies};
+  }
+  function renderTree(tree,ctx,seen=new Set(),depth=0){
+    if(!tree||typeof tree!=='object'||depth>30)return el('span','资料结构不完整','zit-muted');
+    const li=el('li'),row=el('span',undefined,'zit-tree-node');
+    const multiplier=tree.c==='C'&&String(tree.i||'').match(/C(\d)/);
+    const label=(TYPE[tree.c]||tree.c||'')+(multiplier?' ×'+(multiplier[1]==='0'?'0.5':multiplier[1]):'');
+    row.append(charLink(tree.z||tree.i||'?',ctx,22),el('small',label));li.append(row);
+    if(seen.has(tree))return li;
+    const children=Array.isArray(tree.a)?tree.a:[];
+    if(children.length){const list=el('ul');const next=new Set(seen);next.add(tree);children.forEach(c=>list.append(renderTree(c,ctx,next,depth+1)));li.append(list);}
+    return li;
+  }
+  function ancestor(body,data,ctx){
+    body.replaceChildren();const yi=data.yi||{},keys=(yi.relatives||{}).__keys||[];
+    if(data.ids_zi_tools){const p=el('p');p.append(el('small','字形拆分：','zit-muted'),glyph(String(data.ids_zi_tools).split('\t')[0],ctx));body.append(p);}
+    keys.forEach((key,i)=>{const tree=yi.ies&&yi.ies.ies&&yi.ies.ies[key];if(!tree)return;const box=el('div',undefined,'zit-tree');if(keys.length>1)box.append(el('span',String.fromCodePoint(945+i)));const list=el('ul');list.append(renderTree(tree,ctx));box.append(list);body.append(box);});
+    if(!body.childNodes.length)empty(body);
+  }
+  function origin(body,data,ctx){
+    body.replaceChildren();
+    const sw=data.swjz_unicode||data.swjz;
+    if(sw&&Array.isArray(sw.groups))sw.groups.forEach(group=>{if(group.dxb){body.append(el('strong','《說文解字》：'),swjzText(group.dxb,ctx,!!data.swjz_unicode));}});
+    (Array.isArray(data.origin)?data.origin:[]).filter(row=>row[0]!=='《說文》'||!sw).forEach(row=>{const p=el('div',undefined,'zit-origin-row');p.append(el('strong',row[0]||''));if(row[1])p.append(el('span','（'+row[1]+'）'));const text=el('span');text.append(rich(row[2],ctx));p.append(text);body.append(p);});
+    if(data.explaination){const p=el('div',undefined,'zit-rich');p.append(rich(data.explaination,ctx));body.append(p);}
+    if(!body.childNodes.length)empty(body);
+  }
+  function sealImg(code,unicode=true){const img=el('img');img.src=IMG+(unicode?'swjz_unicode/':'swjz/')+encodeURIComponent(code)+(unicode||'DSX'.includes(String(code)[0])?'.png':'.svg');img.alt='篆字 '+code;img.loading='lazy';img.className='zit-swjz-inline';return img;}
+  function swjzText(text,ctx,unicode){
+    const p=el('div',undefined,'zit-rich');String(text||'').split(';').forEach(part=>{
+      if(part.startsWith('!'))p.append(sealImg(part.slice(1),unicode));
+      else if(part.startsWith('%')){const note=el('small','〔'+part.slice(1)+'〕','zit-muted');p.append(note);}
+      else p.append(rich(part,ctx));
+    });return p;
+  }
+  function swjz(body,data,ctx){
+    body.replaceChildren();const source=data.swjz_unicode||data.swjz,unicode=!!data.swjz_unicode;
+    if(!source||!Array.isArray(source.groups)||!source.groups.length){empty(body);return;}
+    source.groups.forEach(group=>{
+      const box=el('div',undefined,'zit-swjz-group'),head=el('div');
+      if(group.radical){head.append(charLink(group.radical[0],ctx),el('small','部 · '+(group.id||''),'zit-muted'));}
+      (group.zi||[]).flat().forEach(entry=>{if(Array.isArray(entry)&&entry[0]){head.append(charLink(entry[0],ctx,21));if(entry[1]&&entry[1]!==entry[0])head.append(charLink(entry[1],ctx));if(Array.isArray(entry[2])&&entry[2].length)head.append(el('small','（'+entry[2].join('、')+'）'));}});box.append(head);
+      if(Array.isArray(group.unicode)){const seals=el('div',undefined,'zit-seals');group.unicode.forEach(row=>{const seal=el('div',undefined,'zit-seal');seal.append(sealImg(row[1],true),el('small','U+'+row[0]),charLink(row[2]||String.fromCodePoint(parseInt(row[0],16)),ctx));seals.append(seal);});box.append(seals);}
+      [['dxb','《說文解字》'],['xxb','《說文解字繫傳》'],['dzb','《說文解字注》']].forEach(([key,title])=>{if(group[key])box.append(el('div',title,'zit-swjz-title'),swjzText(group[key],ctx,unicode));});
+      body.append(box);
+    });
+  }
+  function multifunc(body,data,ctx){
+    const text=data.dict&&data.dict['漢語多功能字庫'];
+    if(!text){empty(body);return;}body.replaceChildren();
+    const p=el('div',undefined,'zit-rich');p.append(rich(String(text).replace(/(?:\s\/\s)+/g,'\n'),ctx));body.append(p);
+  }
+  function glyphFigure(row,ctx){
+    const figure=el('figure',undefined,'zit-figure'),a=el('button',undefined,'zit-image-button'),img=el('img');a.type='button';
+    const png=typeof row[4]==='string'&&/^[A-Za-z0-9+/=\r\n]+$/.test(row[4])?row[4]:'';
+    img.alt=(row[2]||ctx.word)+' · '+[row[5],row[6],row[7]].filter(Boolean).join(' ');img.loading='lazy';
+    if(png){img.src='data:image/png;base64,'+png;a.title='在本页放大字形';a.append(img);a.addEventListener('click',()=>{const dialog=el('dialog',undefined,'zit-image-dialog'),close=el('button','关闭'),full=el('img');full.src=img.src;full.alt=img.alt;close.type='button';close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove());dialog.append(close,full);document.body.append(dialog);dialog.showModal();});}else a.append(el('span','暂无图像','zit-muted'));
+    const caption=el('figcaption');caption.append(el('div',[row[6],row[7]].filter(Boolean).join(' ')),el('small',[row[0],row[1]].filter(Boolean).join(' / ')));
+    if(row[3]&&row[3]!==ctx.word){caption.append(el('span',' → '),charLink(row[3],ctx));}
+    figure.append(a,caption);return figure;
+  }
+  function isEvolution(row){return !['篆','隸','楷','行','草'].includes(row[5])||(['篆','隸'].includes(row[5])&&['秦','漢'].includes(row[6]))||['chuanchao','shiguwen'].includes(row[0]);}
+  function evolution(body,data,ctx){
+    body.replaceChildren();const rows=((data.yi||{}).tubrief||[]);
+    const grid=el('div',undefined,'zit-gallery-grid');rows.forEach(row=>grid.append(glyphFigure(row,ctx)));
+    const seals=(data.swjz_unicode||data.swjz||{}).glyph||[];
+    seals.forEach(row=>{const figure=el('figure',undefined,'zit-figure');const code=Array.isArray(row[0])?row[0][1]:row[0];const img=sealImg(code,!!data.swjz_unicode);img.style.height='70px';img.style.width='70px';figure.append(img,el('figcaption','《說文》小篆'),charLink(row[1],ctx));grid.append(figure);});
+    if(grid.childNodes.length)body.append(grid);else empty(body);
+  }
+  function gallery(body,result,ctx){
+    body.replaceChildren();Object.assign(ctx.font,result.font||{});
+    (result.tu||[]).forEach(group=>{
+      if(group.zi!==ctx.word){const h=el('h3',undefined,'zit-gallery-heading');h.append(el('span','相關字形：'),charLink(group.zi,ctx));body.append(h);}
+      (group.styles||[]).forEach(style=>{body.append(el('h3',({甲骨:'甲骨文',金:'金文',篆:'篆書',簡:'簡帛',隸:'隸書',楷:'楷書',行:'行書',草:'草書',石:'石刻',印:'印刷',標:'標準字形'}[style.style]||style.style)+' · '+(style.rows||[]).length+' 形','zit-gallery-heading'));const grid=el('div',undefined,'zit-gallery-grid');(style.rows||[]).forEach(row=>grid.append(glyphFigure(row,ctx)));body.append(grid);});
+    });
+    if(!body.childNodes.length)empty(body);refreshFonts(ctx);
+  }
+  function relatives(body,data,ctx){
+    body.replaceChildren();const rel=(data.yi||{}).relatives||{},keys=rel.__keys||[];
+    const definitions=[['var2','同構字'],['iamap','作形旁','iakeys'],['ibmap','作聲旁','ibkeys'],['iavmap','同形旁','iavkeys'],['ibvmap','同聲旁','ibvkeys']];
+    keys.forEach((key,index)=>{const group=rel[key];if(!group)return;const area=el('div');if(keys.length>1){const h=el('h3');h.append(el('span',String.fromCodePoint(945+index)+'：'),charLink(key,ctx));area.append(h);}
+      const ownVariants=Array.from(new Set([group.zheng,...((group.var1||{})[group.zheng]||[])].filter(Boolean))).filter(v=>iesZi(v)!==ctx.word);
+      if(ownVariants.length){const row=el('div',undefined,'zit-rel-row');row.append(el('span','異寫字：'));ownVariants.forEach(v=>row.append(charLink(v,ctx,22)));area.append(row);}
+      definitions.forEach(([field,label,orderField])=>{
+        const map=group[field];if(!map||!Object.keys(map).length)return;
+        const details=el('details',undefined,'zit-rel-group');details.open=true;details.append(el('summary',label));
+        if(Array.isArray(map)){const row=el('div',undefined,'zit-rel-row');map.forEach(v=>row.append(charLink(Array.isArray(v)?v[0]:v,ctx,22)));details.append(row);}
+        else {
+          const ordered=Array.from(new Set([...(Array.isArray(group[orderField])?group[orderField]:[]),...Object.keys(map)]));
+          ordered.forEach(from=>{const items=map[from];if(!items)return;const row=el('div',undefined,'zit-rel-row');row.append(charLink(from,ctx,22),el('span',' → '));(Array.isArray(items)?items:[items]).forEach(v=>{if(typeof v==='string')row.append(charLink(v,ctx,22));});details.append(row);});
+        }
+        area.append(details);
+      });
+      if(Array.isArray(group.iakeys)&&group.iakeys.length>1){const p=el('div');p.append(el('span','附屬部首：'));group.iakeys.slice(1).forEach(v=>p.append(charLink(v,ctx,22)));area.prepend(p);}
+      body.append(area);
+    });if(!body.textContent.trim())empty(body);
+  }
+  function safeShapes(markup){
+    const doc=new DOMParser().parseFromString('<svg xmlns="'+NS+'">'+String(markup)+'</svg>','image/svg+xml');
+    const fragment=document.createDocumentFragment(),tags=new Set(['g','path','polygon','polyline','ellipse','circle','rect','line']);
+    const attrs=new Set(['d','points','cx','cy','rx','ry','r','x','y','x1','x2','y1','y2','width','height','fill','stroke','stroke-width','transform','opacity']);
+    function copy(node,target){if(node.nodeType!==1||!tags.has(node.localName))return;const n=sv(node.localName);Array.from(node.attributes).forEach(a=>{if(attrs.has(a.name)&&!/[<>]|url\s*\(/i.test(a.value))n.setAttribute(a.name,a.value);});Array.from(node.childNodes).forEach(c=>copy(c,n));target.append(n);}
+    Array.from(doc.documentElement.childNodes).forEach(n=>copy(n,fragment));return fragment;
+  }
+  function graphGlyph(word,x,y,size,ctx){
+    const link=sv('g',{role:'button',tabindex:'0',class:'zit-graph-link','aria-label':'查询 '+iesZi(word)});
+    link.dataset.ziWord=iesZi(word);
+    const foreign=sv('foreignObject',{x:x-size/2,y:y-size/2,width:size,height:size*1.4});
+    const span=el('span');span.style.fontSize=size+'px';span.style.lineHeight='1';span.append(glyph(iesZi(word),ctx));foreign.append(span);link.append(foreign);
+    link.addEventListener('click',()=>{if(ctx.onSearch)ctx.onSearch(iesZi(word));});link.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(ctx.onSearch)ctx.onSearch(iesZi(word));}});return link;
+  }
+  function kinship(body,result,data,ctx){
+    body.replaceChildren();if(!result.ok||!result.svg){empty(body,'zi.tools 暂无这一组异体字图谱。');return;}
+    const graph=result.svg,attr=graph.svgattr||{},vb=String(attr.viewbox||'').split(/\s+/).map(Number);
+    if(vb.length!==4||!vb.every(Number.isFinite)){empty(body,'图谱格式无法读取。');return;}
+    const controls=el('div',undefined,'zit-graph-controls'),scroller=el('div',undefined,'zit-graph-scroll');let zoom=1;
+    const svg=sv('svg',{viewBox:vb.join(' '),role:'img','aria-label':ctx.word+' 的异体字图谱',class:'zit-graph'});
+    const baseWidth=Math.max(vb[2]*1.33,320);function resize(){svg.style.width=baseWidth*zoom+'px';svg.style.height=vb[3]*1.33*zoom+'px';}
+    [['−',()=>zoom=Math.max(.25,zoom/1.25)],['＋',()=>zoom=Math.min(4,zoom*1.25)],['适合宽度',()=>zoom=Math.min(1,(scroller.clientWidth||baseWidth)/baseWidth)]].forEach(([label,fn])=>{const b=el('button',label);b.type='button';b.addEventListener('click',()=>{fn();resize();});controls.append(b);});
+    const g=sv('g');if(/^[a-zA-Z0-9.,()+\-\s]+$/.test(attr.transform||''))g.setAttribute('transform',attr.transform);
+    (graph.norep||[]).forEach(s=>g.append(safeShapes(s)));
+    (graph.ancestors||[]).forEach(([pos,key])=>{const x=Number(pos.x),y=Number(pos.y);if(Number.isFinite(x)&&Number.isFinite(y))g.append(graphGlyph(key,x,y-2,16,ctx));});
+    (graph.variants||[]).forEach(([pos,ids])=>{
+      const px=Number(pos.x),py=Number(pos.y);if(!Number.isFinite(px)||!Number.isFinite(py))return;
+      ids.forEach((id,i)=>{const n=(data.yi.nodes||{})[id];if(!n)return;const x=px+15*(i%8-Math.min(8,ids.length)/2+.5),y=py+18*Math.floor(i/8)-2;const link=graphGlyph(n[5]||n[4],x,y,15,ctx);link.append(sv('title'));link.lastChild.textContent=[n[5],n[7],id].filter(Boolean).join(' · ');g.append(link);});
+    });svg.append(g);resize();scroller.append(svg);body.append(controls,scroller,el('p','点击图中的字可同步查询；可横向滚动或缩放查看。','zit-muted'));
+  }
+  function graphRow(yi,row){
+    const seen=new Set();while(yi.row_to_ancestor_map&&yi.row_to_ancestor_map[row]&&yi.row_to_ancestor_map[row].length&&!seen.has(row)){seen.add(row);row=yi.row_to_ancestor_map[row][0];}
+    return (yi.ancestor_to_ancestor_group||{})[row]||row;
+  }
+  async function loadWord(word,ctx,view){
+    ctx.word=word;ctx.font={};ctx.glyphs=[];
+    Object.values(view.bodies).forEach(n=>empty(n,'正在加载…'));
+    let raw;
+    try{raw=await request('/api/zi/'+encodeURIComponent(word),undefined,ctx);}catch(e){if(ctx.alive()&&e.name!=='AbortError')Object.values(view.bodies).forEach(n=>{empty(n,e.message+'。可在 zi.tools 原站重试。');n.firstChild.classList.add('zit-error');});return;}
+    if(!ctx.alive())return;
+    const data=Object.assign({},raw,(raw.yi||{}).kv||{});data.yi=raw.yi||{};ctx.font=raw.font||{};
+    ancestor(view.bodies.ancestor,data,ctx);origin(view.bodies.origin,data,ctx);swjz(view.bodies.swjz,data,ctx);multifunc(view.bodies.multifunc,data,ctx);evolution(view.bodies.evolution,data,ctx);relatives(view.bodies.relatives,data,ctx);
+    const tasks=[];
+    const fontCount=Math.min(Number(ctx.font._page_count)||0,30);
+    for(let page=1;page<=fontCount;page++)tasks.push(request('/api/zi/'+encodeURIComponent(word)+'_font_'+page,undefined,ctx).then(r=>{if(ctx.alive()){Object.assign(ctx.font,r.font||{});refreshFonts(ctx);}}).catch(()=>{}));
+    if(data.yi.tu)tasks.push(request('/api/tu/',{zi:word},ctx).then(r=>{if(ctx.alive())gallery(view.bodies.gallery,r,ctx);}).catch(e=>{if(ctx.alive()&&e.name!=='AbortError')empty(view.bodies.gallery,'字形加载失败：'+e.message);}));
+    else empty(view.bodies.gallery);
+    const choices=Array.from(new Set((data.yi.row_node_id_list||[]).map(r=>graphRow(data.yi,r))));
+    if(choices.length){
+      const host=view.bodies.kinship;host.replaceChildren();
+      const select=el('select');select.setAttribute('aria-label','选择字义与异体字组');choices.forEach((id,i)=>{const n=(data.yi.nodes||{})[id]||[];const option=el('option',(i+1)+' · '+(n[5]||'')+' '+String(n[7]||id).slice(0,100));option.value=id;select.append(option);});
+      const output=el('div');host.append(select,output);let graphVersion=0;
+      const loadGraph=async()=>{const version=++graphVersion;empty(output,'正在加载图谱…');try{const r=await request('/api/graph/',{yi:{edges:data.yi.edges,ies:data.yi.ies,nodes:data.yi.nodes},row_id:select.value},ctx);if(ctx.alive()&&version===graphVersion){Object.assign(ctx.font,r.font||{});kinship(output,r,data,ctx);refreshFonts(ctx);}}catch(e){if(ctx.alive()&&version===graphVersion&&e.name!=='AbortError')empty(output,'图谱加载失败：'+e.message);}};
+      select.addEventListener('change',()=>loadGraph());tasks.push(loadGraph());
+    }else empty(view.bodies.kinship);
+    await Promise.allSettled(tasks);
+  }
+  function placeholder(container){installStyle();instances.get(container)?.controller.abort();const view=structure(container,{},'搜索后显示该字的 zi.tools 资料。');view.toolbar.append(el('span','zi.tools 字統网 · 字源与字形','zit-muted'));}
+  async function render(input,container,options={}){
+    installStyle();const previous=instances.get(container);if(previous)previous.controller.abort();
+    const controller=new AbortController(),state={controller};instances.set(container,state);
+    if(options.signal){if(options.signal.aborted)controller.abort();else options.signal.addEventListener('abort',()=>controller.abort(),{once:true});}
+    const query=String(input||'').trim();
+    const words=options.wholeWord||/[\u2ff0-\u2fff\u31ef]/u.test(query)?[query].filter(Boolean):Array.from(new Set(Array.from(query).filter(c=>!/^\s$/.test(c))));
+    const view=structure(container,{},'正在加载…');
+    const markStopped=()=>{
+      if(instances.get(container)!==state)return;
+      Object.values(view.bodies).forEach(body=>body.querySelectorAll('p.zit-muted').forEach(p=>{if(/^正在加载/.test(p.textContent))p.textContent='查询已停止或超时，请重新搜索。';}));
+    };
+    controller.signal.addEventListener('abort',markStopped,{once:true});
+    if(!words.length){placeholder(container);return;}
+    let selection=0;
+    async function choose(word){
+      selection++;const current=selection;
+      const local=new AbortController();state.local?.abort();state.local=local;
+      if(controller.signal.aborted)local.abort();else controller.signal.addEventListener('abort',()=>local.abort(),{once:true});
+      const ctx={word,font:{},glyphs:[],signal:local.signal,onSearch:options.onSearch,alive:()=>!local.signal.aborted&&instances.get(container)===state&&current===selection};
+      view.toolbar.replaceChildren(el('strong','zi.tools · '+word));
+      if(words.length>1){view.toolbar.append(el('span','逐字查看：','zit-muted'));words.forEach(w=>{const b=el('button',w);b.type='button';b.setAttribute('aria-pressed',String(w===word));b.addEventListener('click',()=>choose(w));view.toolbar.append(b);});}
+      await loadWord(word,ctx,view);
+      if(controller.signal.aborted)markStopped();
+    }
+    await choose(words[0]);
+  }
+  window.ZiTools={render,placeholder,sections:SECTIONS.map(x=>({id:x[0],title:x[1]}))};
+})();
+
+  </script>
 
   <script>
     'use strict';
@@ -1287,8 +1619,14 @@
         ]
       ];
 
-      await Promise.allSettled(
-        jobs.map(async ([kind, run]) => {
+      const ziJob = window.ZiTools.render(word, byId('ziResults'), {
+        signal: controller.signal,
+        onSearch: ziSearch
+      });
+
+      await Promise.allSettled([
+        ziJob,
+        ...jobs.map(async ([kind, run]) => {
           const container = byId(kind + 'Results');
 
           container.replaceChildren();
@@ -1328,10 +1666,19 @@
             }
           }
         })
-      );
+      ]);
 
       clearTimeout(timer);
     });
+
+    function ziSearch(character) {
+      if (typeof character !== 'string' || !character.trim()) return;
+      searchInput.value = character;
+      searchInput.setCustomValidity('');
+      form.requestSubmit();
+    }
+
+    window.ZiTools.placeholder(byId('ziResults'));
 
     function clearBookImages() {
       byId('bookResults').replaceChildren();
@@ -1526,5 +1873,108 @@
       }
     });
   </script>
+<style>
+  #xunguResults {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #xunguResults .kaom-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  #xunguResults .kaom-row > table {
+    flex: 1 0 220px;
+    width: 0;
+    min-width: 220px;
+    margin: 0;
+    table-layout: fixed;
+  }
+  #xunguResults .kaom-row th {
+    text-align: center;
+  }
+  #xunguResults .kaom-row td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<script>
+(() => {
+  'use strict';
+
+  searchXungu = async function (word, options, signal) {
+    const source = await proxyRequest('/search', {
+      word,
+      ...options
+    }, signal);
+
+    const template = document.createElement('template');
+    template.innerHTML = decodeSource(source.bytes, source.type);
+
+    const mainTable = template.content.querySelector('table.table_mian');
+    if (!mainTable) {
+      throw new Error('原站未返回可識別的結果表格，請重試。');
+    }
+
+    const selected = new Map();
+    for (const row of mainTable.querySelectorAll('tr')) {
+      if (row.closest('table') !== mainTable) continue;
+
+      const cells = [...row.children].filter(cell =>
+        cell.tagName === 'TD' || cell.tagName === 'TH'
+      );
+      const number = cells[0]?.textContent.trim();
+      if (cells.length >= 3 && /^2[4-8]$/.test(number)) {
+        selected.set(Number(number), cells);
+      }
+    }
+
+    const node = document.createElement('div');
+    node.className = 'kaom-row';
+    const base = safeSource(source.url);
+
+    for (const number of [24, 25, 26, 27, 28]) {
+      const cells = selected.get(number);
+      if (!cells) continue;
+
+      const table = document.createElement('table');
+      table.className = 'result-table';
+      const thead = document.createElement('thead');
+      const titleRow = document.createElement('tr');
+      const title = document.createElement('th');
+      title.scope = 'col';
+      title.textContent = number + '　' + cells[1].textContent.trim();
+      titleRow.append(title);
+      thead.append(titleRow);
+
+      const tbody = document.createElement('tbody');
+      const resultRow = document.createElement('tr');
+      const result = copyXungu(cells[2], base);
+      if (!result.textContent.trim()) {
+        result.textContent = '無匹配結果';
+      }
+      resultRow.append(result);
+      tbody.append(resultRow);
+      table.append(thead, tbody);
+      node.append(table);
+    }
+
+    if (!node.childElementCount) {
+      const hint = document.createElement('p');
+      hint.className = 'hint';
+      hint.textContent = '本次結果中沒有序 24–28 的資料。';
+      node.append(hint);
+    }
+
+    return {
+      node,
+      count: node.querySelectorAll('a[data-book-url]').length
+    };
+  };
+})();
+</script>
+
 </body>
 </html>
