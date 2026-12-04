@@ -6,91 +6,680 @@
   <title>訓詁與說文查詢</title>
   <style>
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html, body { margin: 0; height: 100%; }
-    body { display: flex; flex-direction: column; font-family: system-ui, sans-serif; color: #222; background: #fff; }
+    body { display: flex; flex-direction: column; color: #222; background: #fff; font: 16px/1.6 system-ui, sans-serif; }
     header { flex: 0 0 auto; padding: 14px 16px; border-bottom: 1px solid #ddd; }
     h1 { margin: 0 0 10px; font-size: 22px; font-weight: 500; text-align: center; }
-    #searchForm { display: flex; gap: 10px; max-width: 600px; margin: auto; }
-    #searchInput { flex: 1; min-width: 0; height: 44px; padding: 0 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; }
-    button { cursor: pointer; font: inherit; }
-    #searchButton { height: 44px; padding: 0 20px; border: 0; border-radius: 8px; background: #222; color: #fff; font-size: 16px; }
-    main { flex: 1 0 600px; min-height: 600px; display: grid; grid-template-rows: minmax(150px, 1fr) minmax(180px, 1fr) minmax(240px, 2fr); }
-    .pane { min-height: 0; display: flex; flex-direction: column; border-bottom: 1px solid #ccc; }
-    .bar { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 5px 12px; background: #f5f5f5; font-size: 14px; }
-    .bar strong { font-weight: 500; }
-    .content { flex: 1 1 auto; min-height: 0; position: relative; }
-    iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
-    .hint { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 16px; color: #777; background: #fff; text-align: center; }
-    [hidden] { display: none !important; }
-    @media (max-width: 480px) { header { padding: 10px 12px; } h1 { font-size: 20px; } .bar { padding: 5px 8px; gap: 6px; } }
+    #searchForm, #settings { max-width: 760px; margin: auto; }
+    .search-row { display: flex; gap: 8px; }
+    input, button { font: inherit; }
+    input[type="search"], input[type="url"], input[type="number"] { min-width: 0; min-height: 40px; padding: 6px 10px; border: 1px solid #bbb; border-radius: 6px; }
+    #searchInput { flex: 1; }
+    button { cursor: pointer; min-height: 40px; padding: 4px 14px; border: 1px solid #222; border-radius: 6px; background: #fff; color: #222; }
+    #searchButton { background: #222; color: #fff; }
+    button:disabled { cursor: default; opacity: .45; }
+    .options { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; font-size: 14px; }
+    .options label { display: inline-flex; align-items: center; gap: 4px; }
+    #settings { margin-top: 8px; font-size: 14px; }
+    #settings summary { cursor: pointer; }
+    #settings label { display: block; margin-top: 6px; }
+    #proxyUrl { width: 100%; margin-top: 4px; }
+    main { flex: 1 0 650px; min-height: 650px; display: grid; grid-template-rows: minmax(160px, 1fr) minmax(180px, 1fr) minmax(280px, 2fr); }
+    .pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-bottom: 1px solid #ccc; }
+    .bar { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 12px; background: #f3f4f6; font-size: 14px; }
+    .bar strong { font-weight: 600; font-size: 16px; }
+    .status { color: #666; }
+    .status.error { color: #b42318; }
+    .content { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }
+    .hint { padding: 24px 8px; text-align: center; color: #777; }
+    .result-table { width: 100%; border-collapse: collapse; margin: 0 0 12px; }
+    .result-table th, .result-table td { padding: 6px 8px; border: 1px solid #ddd; text-align: left; vertical-align: top; }
+    .result-table th { background: #f4f5f7; font-weight: 500; }
+    .result-table tr:nth-child(even) td { background: #fafafa; }
+    .result-table a { color: #185a9d; text-decoration: none; }
+    .result-table a:hover { text-decoration: underline; }
+    .string { color: #b42318; font-weight: 600; }
+    .big { font-size: 24px; }
+    .box_div { display: inline-block; margin-right: 12px; }
+    .result-table i { color: #666; font-size: 14px; }
+    #shuowenResults th { white-space: nowrap; }
+    #shuowenResults td { white-space: nowrap; }
+    #bookForm { display: inline-flex; align-items: center; gap: 6px; }
+    #bookPage { width: 88px; min-height: 34px; }
+    #bookForm button, #previousPage, #nextPage { min-height: 34px; padding: 2px 10px; }
+    #originalBook { color: #185a9d; }
+    #bookResults { text-align: center; }
+    #bookResults img { display: block; max-width: 100%; height: auto; margin: 0 auto 12px; }
+    :focus-visible { outline: 3px solid #3478c9; outline-offset: 2px; }
+    @media (max-width: 540px) {
+      header { padding: 10px 12px; }
+      h1 { font-size: 20px; }
+      .content { padding: 8px; }
+      .bar { padding: 6px 8px; gap: 6px; }
+      .result-table th, .result-table td { padding: 5px; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>訓詁工具書查詢</h1>
-    <form id="searchForm" action="https://xungu-proxy.tayloryep777.workers.dev/search" method="get" target="resultFrame">
-      <input id="searchInput" type="search" name="word" placeholder="輸入漢字或詞語" aria-label="訓詁搜尋字詞" autocomplete="off" required maxlength="50">
-      <button id="searchButton" type="submit">搜尋</button>
+    <h1>訓詁與說文查詢</h1>
+    <form id="searchForm">
+      <div class="search-row">
+        <input id="searchInput" type="search" placeholder="輸入漢字或詞語，同時查詢訓詁與說文"
+               aria-label="搜尋字詞" autocomplete="off" maxlength="100" required>
+        <button id="searchButton" type="submit">搜尋</button>
+      </div>
+      <div class="options">
+        <label><input id="variants" type="checkbox" checked>訓詁包含簡繁、變體</label>
+        <label><input id="showPages" type="checkbox">訓詁顯示頁碼</label>
+      </div>
     </form>
+    <details id="settings">
+      <summary>查詢服務設定</summary>
+      <label for="proxyUrl">服務網址</label>
+      <input id="proxyUrl" type="url" inputmode="url" spellcheck="false" placeholder="https://你的服務.workers.dev">
+    </details>
   </header>
   <main>
     <section class="pane" aria-label="訓詁查詢結果">
-      <div class="bar"><strong>訓詁查詢結果</strong></div>
-      <div class="content">
-        <iframe id="resultFrame" name="resultFrame" title="訓詁查詢結果" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"></iframe>
-        <p id="hint" class="hint" role="status">請輸入漢字或詞語進行搜尋</p>
-      </div>
+      <div class="bar"><strong>訓詁查詢結果</strong><span id="xunguStatus" class="status" role="status" aria-live="polite"></span></div>
+      <div id="xunguResults" class="content"><p class="hint">搜尋後在此顯示古音小鏡的查詢結果</p></div>
     </section>
-    <section class="pane" aria-label="說文解字圖像查閱">
-      <div class="bar"><strong>說文解字圖像查閱</strong></div>
-      <div class="content">
-        <iframe id="shuowenFrame" name="shuowenFrame" title="說文解字圖像查閱" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"></iframe>
-        <p id="shuowenHint" class="hint" role="status">正在載入說文查詢頁…</p>
-      </div>
+    <section class="pane" aria-label="說文查詢結果">
+      <div class="bar"><strong>說文查詢結果</strong><span id="shuowenStatus" class="status" role="status" aria-live="polite"></span></div>
+      <div id="shuowenResults" class="content"><p class="hint">搜尋後在此顯示白雲深處人家的查詢結果</p></div>
     </section>
-    <section class="pane" aria-label="書頁">
-      <div class="bar"><strong>書頁</strong></div>
-      <div class="content">
-        <iframe id="bookFrame" name="bookFrame" title="書頁內容" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"></iframe>
-        <p id="bookHint" class="hint" role="status">點擊上方任一查詢結果的書頁連結，將在此處顯示</p>
+    <section class="pane" aria-label="書影">
+      <div class="bar">
+        <strong id="bookTitle">書影</strong>
+        <button id="previousPage" type="button" disabled>上一頁</button>
+        <button id="nextPage" type="button" disabled>下一頁</button>
+        <form id="bookForm"><label for="bookPage">頁碼</label><input id="bookPage" type="number" min="1" step="1" aria-label="書影頁碼" disabled><button id="jumpPage" type="submit" disabled>前往</button></form>
+        <a id="originalBook" target="_blank" rel="noopener noreferrer" hidden>原站書頁</a>
+        <span id="bookStatus" class="status" role="status" aria-live="polite"></span>
       </div>
+      <div id="bookResults" class="content"><p class="hint">點選上方任一結果，在此查看書影</p></div>
     </section>
   </main>
   <script>
-    // 獨立使用本 HTML 時，先將配套 Worker 部署到這個網址。
-    // 由配套 Worker 的首頁開啟時，自動使用該 Worker 本身的網址。
+    'use strict';
+    // 此 HTML 可獨立放在靜態網站或直接開啟；Worker 只需部署配套的代理程式。
     const WORKER_URL = 'https://xungu-proxy.tayloryep777.workers.dev';
-    const API = location.protocol !== 'file:' && ['/', '/index.html'].includes(location.pathname) && document.documentElement.dataset.worker === 'yes'
-      ? location.origin : WORKER_URL;
-    const ALLOWED_HOSTS = new Set(['kaom.net', 'www.kaom.net', 'homeinmists.com', 'www.homeinmists.com', 'homeinmists.ilotus.org']);
-    const form = document.getElementById('searchForm');
-    const frame = document.getElementById('resultFrame');
-    const shuowen = document.getElementById('shuowenFrame');
-    const book = document.getElementById('bookFrame');
-    const hint = document.getElementById('hint');
-    const bookHint = document.getElementById('bookHint');
-    function proxyURL(value, role) {
-      const u = new URL(value);
-      if (!/^https?:$/.test(u.protocol) || !ALLOWED_HOSTS.has(u.hostname) || u.port || u.username || u.password) throw new Error('不支援此書頁網域');
-      return API + '/p/' + role + '/' + u.protocol.slice(0, -1) + '/' + u.hostname + u.pathname + u.search + u.hash;
+    const SOURCE_SEARCH = 'http://www.kaom.net/book_xungu8.php';
+    const SOURCE_HOSTS = new Set(['kaom.net', 'www.kaom.net', 'homeinmists.com', 'www.homeinmists.com', 'homeinmists.ilotus.org']);
+    const byId = id => document.getElementById(id);
+    const form = byId('searchForm');
+    const searchInput = byId('searchInput');
+    const proxyInput = byId('proxyUrl');
+    let searchController = null;
+    let bookController = null;
+    let currentBookURL = null;
+    let previousBookURL = null;
+    let nextBookURL = null;
+    let imageURLs = [];
+    try { proxyInput.value = localStorage.getItem('xungu-combined-proxy') || WORKER_URL; }
+    catch { proxyInput.value = WORKER_URL; }
+
+    function setStatus(id, text, error = false) {
+      const node = byId(id);
+      node.textContent = text;
+      node.classList.toggle('error', error);
     }
-    function openBook(value) {
-      let src;
-      try { src = proxyURL(value, 'book'); }
-      catch (error) { bookHint.textContent = error.message; bookHint.hidden = false; return; }
-      bookHint.hidden = true;
-      book.src = src;
+    function safeSource(value, base) {
+      const url = new URL(value, base);
+      if (!['http:', 'https:'].includes(url.protocol) || !SOURCE_HOSTS.has(url.hostname)
+          || url.port || url.username || url.password) throw new Error('不支援此來源網址。');
+      return url.href;
     }
-    form.action = API + '/search';
-    form.addEventListener('submit', function () { hint.hidden = true; });
-    shuowen.addEventListener('load', function () { document.getElementById('shuowenHint').hidden = true; });
-    shuowen.src = proxyURL('http://www.homeinmists.com/shuowen/find.html', 'lookup');
-    window.addEventListener('message', function (event) {
-      // 沙箱內頁的 origin 為 null；必須核對發訊息的視窗，不能只看 origin。
-      if (![frame.contentWindow, shuowen.contentWindow, book.contentWindow].includes(event.source)) return;
-      const data = event.data;
-      if (!data || typeof data !== 'object') return;
-      if (data.type === 'xungu:open-book' && typeof data.url === 'string') openBook(data.url);
+    function proxyBase() {
+      try {
+        const url = new URL(proxyInput.value.trim());
+        if (url.protocol !== 'https:' || url.username || url.password) throw new Error();
+        return url.origin;
+      } catch { throw new Error('請在查詢服務設定中填入有效的 HTTPS 網址。'); }
+    }
+    async function proxyRequest(path, params, signal) {
+      const url = new URL(path, proxyBase());
+      url.search = new URLSearchParams(params).toString();
+      const response = await fetch(url, { signal, credentials: 'omit' });
+      if (!response.ok) throw new Error((await response.text()).slice(0, 180) || '來源回應 HTTP ' + response.status);
+      return {
+        bytes: await response.arrayBuffer(),
+        type: response.headers.get('X-Upstream-Content-Type') || '',
+        url: response.headers.get('X-Upstream-URL') || params.url || SOURCE_SEARCH
+      };
+    }
+    async function fetchSource(value, signal) {
+      return proxyRequest('/fetch', { url: safeSource(value) }, signal);
+    }
+    function decodeSource(bytes, type = '') {
+      const data = new Uint8Array(bytes);
+      if (data[0] === 0xff && data[1] === 0xfe) return new TextDecoder('utf-16le').decode(data);
+      if (data[0] === 0xfe && data[1] === 0xff) return new TextDecoder('utf-16be').decode(data);
+      const prefix = new TextDecoder('windows-1252').decode(data.slice(0, 4096));
+      const charset = /charset\s*=\s*["']?([^\s;"'/>]+)/i.exec(type)
+        || /<meta\b[^>]*charset\s*=\s*["']?([^\s;"'/>]+)/i.exec(prefix);
+      let label = charset ? charset[1] : 'utf-8';
+      if (/^unicode$/i.test(label)) label = 'utf-16le';
+      try { return new TextDecoder(label).decode(data); }
+      catch { return new TextDecoder('utf-8').decode(data); }
+    }
+    function describeError(error, signal) {
+      if (signal.aborted) return '查詢超時，請重試。';
+      if (error instanceof TypeError) return '無法連線，請檢查網路及查詢服務是否已更新部署。';
+      return error.message || '查詢未完成，請重試。';
+    }
+
+    const XUNGU_TAGS = new Set('TABLE THEAD TBODY TFOOT TR TH TD CAPTION COLGROUP COL DIV P SPAN BR B STRONG I EM U SUP SUB A'.split(' '));
+    function copyXungu(node, base) {
+      if (node.nodeType === 3) return document.createTextNode(node.textContent);
+      if (node.nodeType !== 1 || !XUNGU_TAGS.has(node.tagName)) return document.createDocumentFragment();
+      const copy = document.createElement(node.tagName.toLowerCase());
+      for (const attribute of ['rowspan', 'colspan', 'span']) {
+        const value = node.getAttribute(attribute);
+        if (value && /^[1-9]\d{0,2}$/.test(value)) copy.setAttribute(attribute, value);
+      }
+      for (const name of ['string', 'big', 'box_div']) if (node.classList.contains(name)) copy.classList.add(name);
+      if (node.tagName === 'TABLE') copy.classList.add('result-table');
+      if (node.tagName === 'A' && node.hasAttribute('href')) {
+        try { copy.href = safeSource(node.getAttribute('href'), base); copy.dataset.bookUrl = copy.href; }
+        catch { /* 不支援的連結仍保留可讀文字。 */ }
+      }
+      for (const child of node.childNodes) copy.append(copyXungu(child, base));
+      return copy;
+    }
+    async function searchXungu(word, options, signal) {
+      const source = await proxyRequest('/search', { word, ...options }, signal);
+      const template = document.createElement('template');
+      template.innerHTML = decodeSource(source.bytes, source.type);
+      if (!template.content.querySelector('table.table_mian')) throw new Error('原站未返回可識別的結果表格，請重試。');
+      const node = document.createElement('div');
+      for (const table of template.content.querySelectorAll('table.table, table.table_mian')) node.append(copyXungu(table, safeSource(source.url)));
+      return { node, count: node.querySelectorAll('a[data-book-url]').length };
+    }
+
+    // 說文前端檢索。資料與列名來源：白雲深處人家 shuowen/find.html、dcd.js。
+// 由外層提供 fetchSource(url, signal) 與 decodeSource(bytes, type)。
+// 本模組只把來源的純資料語法轉成 JSON；不執行任何來源 JavaScript。
+const SWM_BASE = 'http://www.homeinmists.com/shuowen/';
+const SWM_DATA_URL = SWM_BASE + 'dcd.js';
+const SWM_COLUMNS = [
+  ['b', '詁林正編', 'orgpage.html'],
+  ['c', '詁林補遺', 'orgpage.html'],
+  ['d', '詁林補編', 'orgpage.html'],
+  ['e', '後編外編', 'orgpage.html'],
+  ['f', '段玉裁注', '4orgpage.html'],
+  ['g', '徐灝注箋', '19orgpage.html'],
+  ['h', '義證連筠簃', '9orgpage2.html'],
+  ['i', '義證崇文', '5orgpage.html'],
+  ['j', '通訓定聲', '2orgpage.html'],
+  ['k', '王筠句讀', '6orgpage.html'],
+  ['l', '繫傳祁寯藻', '3orgpage.html'],
+  ['m', '繫傳述古堂', '12orgpage.html'],
+  ['n', '宋本', '7orgpage.html'],
+  ['o', '宋本2', '15orgpage.html'],
+  ['p', '藤花榭', '11orgpage.html'],
+  ['q', '汲古閣', '8orgpage.html'],
+  ['r', '孫星衍', '14orgpage.html'],
+  ['s', '陳昌治', '13orgpage.html']
+];
+let swmCachedBooks = null;
+let swmPendingBooks = null;
+
+function swmCheckAbort(signal) {
+  if (signal && signal.aborted) throw new DOMException('查詢已取消。', 'AbortError');
+}
+
+// 僅接受 window.books = [ { a: '…', b: '…', … } ]; 這種資料格式。
+// 所有字串均逐字解析，再交給 JSON.stringify/JSON.parse；拒絕函數和運算式。
+function swmParseBooks(source) {
+  const text = String(source).replace(/^\uFEFF/, '');
+  let index = 0;
+  const skip = () => {
+    while (index < text.length) {
+      if (/\s/.test(text[index])) { index++; continue; }
+      if (text.startsWith('//', index)) {
+        const end = text.indexOf('\n', index + 2);
+        index = end < 0 ? text.length : end + 1;
+        continue;
+      }
+      if (text.startsWith('/*', index)) {
+        const end = text.indexOf('*/', index + 2);
+        if (end < 0) throw new Error('說文資料的註解格式不正確。');
+        index = end + 2;
+        continue;
+      }
+      break;
+    }
+  };
+  skip();
+  const assignment = /^window\s*\.\s*books\s*=\s*/.exec(text.slice(index));
+  if (!assignment) throw new Error('說文資料格式已變更，無法讀取。');
+  index += assignment[0].length;
+  const tokens = [];
+  const parseString = () => {
+    const quote = text[index++];
+    let value = '';
+    while (index < text.length) {
+      const char = text[index++];
+      if (char === quote) return value;
+      if (char === '\\') {
+        if (index >= text.length) break;
+        const escaped = text[index++];
+        const escapes = {"'": "'", '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t'};
+        if (Object.prototype.hasOwnProperty.call(escapes, escaped)) value += escapes[escaped];
+        else if (escaped === 'u' || escaped === 'x') {
+          const length = escaped === 'u' ? 4 : 2;
+          const hex = text.slice(index, index + length);
+          if (!new RegExp('^[0-9a-fA-F]{' + length + '}$').test(hex)) {
+            throw new Error('說文資料包含無效字串。');
+          }
+          value += String.fromCharCode(parseInt(hex, 16));
+          index += length;
+        } else throw new Error('說文資料包含不支援的字串格式。');
+      } else {
+        if (char.charCodeAt(0) < 32) throw new Error('說文資料包含無效字串。');
+        value += char;
+      }
+    }
+    throw new Error('說文資料包含未結束的字串。');
+  };
+  while (index < text.length) {
+    skip();
+    const char = text[index];
+    if (char === undefined || char === ';') break;
+    if (char === "'" || char === '"') tokens.push(JSON.stringify(parseString()));
+    else if ('[]{}:,'.includes(char)) { tokens.push(char); index++; }
+    else if (/^[a-s]$/.test(char) && !/[\w$]/.test(text[index + 1] || '')) {
+      tokens.push(JSON.stringify(char));
+      index++;
+    } else throw new Error('說文資料包含非預期的程式碼，已停止讀取。');
+  }
+  if (text[index] === ';') index++;
+  skip();
+  if (index !== text.length) throw new Error('說文資料包含非預期的程式碼，已停止讀取。');
+  let rows;
+  try { rows = JSON.parse(tokens.join('')); }
+  catch { throw new Error('說文資料格式不正確，無法讀取。'); }
+  if (!Array.isArray(rows) || !rows.length) throw new Error('說文資料為空或格式不正確。');
+  return rows.map(row => {
+    if (!row || Array.isArray(row) || typeof row !== 'object' || typeof row.a !== 'string'
+        || Object.keys(row).some(key => !/^[a-s]$/.test(key) || typeof row[key] !== 'string')) {
+      throw new Error('說文資料的欄位格式不正確。');
+    }
+    for (const [field] of SWM_COLUMNS) {
+      if (row[field] && !/^\d+$/.test(row[field])) throw new Error('說文資料的頁碼格式不正確。');
+    }
+    return {
+      ...row,
+      swmSearchText: swmHeadwordText(row.a, true),
+      swmVisibleText: swmHeadwordText(row.a, false)
+    };
+  });
+}
+
+function swmHeadwordText(value, includeHidden) {
+  if (!/[<&]/.test(value)) return value;
+  const template = document.createElement('template');
+  template.innerHTML = value;
+  for (const node of template.content.querySelectorAll('script,style,noscript,template')) node.remove();
+  if (!includeHidden) {
+    for (const node of template.content.querySelectorAll('[hidden],[style]')) {
+      if (node.hasAttribute('hidden') || node.style.display === 'none' || node.style.visibility === 'hidden') node.remove();
+    }
+  }
+  // 只取文字，從不把來源節點或事件放入可見頁面。
+  return template.content.textContent || '';
+}
+
+function swmWaitForBooks(promise, signal) {
+  if (!signal) return promise;
+  swmCheckAbort(signal);
+  return new Promise((resolve, reject) => {
+    const cancel = () => reject(new DOMException('查詢已取消。', 'AbortError'));
+    signal.addEventListener('abort', cancel, { once: true });
+    promise.then(value => {
+      signal.removeEventListener('abort', cancel);
+      resolve(value);
+    }, error => {
+      signal.removeEventListener('abort', cancel);
+      reject(error);
+    });
+  });
+}
+
+async function swmLoadBooks(signal) {
+  while (true) {
+    swmCheckAbort(signal);
+    if (swmCachedBooks) return swmCachedBooks;
+    if (!swmPendingBooks || (swmPendingBooks.signal && swmPendingBooks.signal.aborted)) {
+      const job = { signal, promise: null };
+      swmPendingBooks = job;
+      job.promise = (async () => {
+        const response = await fetchSource(SWM_DATA_URL, signal);
+        swmCheckAbort(signal);
+        const rows = swmParseBooks(decodeSource(response.bytes, response.type));
+        swmCheckAbort(signal);
+        swmCachedBooks = rows;
+        return rows;
+      })().finally(() => {
+        if (swmPendingBooks === job) swmPendingBooks = null;
+      });
+    }
+    const job = swmPendingBooks;
+    try {
+      const rows = await swmWaitForBooks(job.promise, signal);
+      swmCheckAbort(signal);
+      return rows;
+    } catch (error) {
+      swmCheckAbort(signal);
+      // 首次下載被另一個查詢取消時，仍有效的查詢可以重新下載。
+      if (job.signal && job.signal.aborted) continue;
+      throw error;
+    }
+  }
+}
+
+async function searchShuowen(word, signal) {
+  swmCheckAbort(signal);
+  const query = String(word == null ? '' : word).trim();
+  const node = document.createElement('div');
+  node.className = 'shuowen-results';
+  if (!query) {
+    node.textContent = '請輸入漢字或詞語。';
+    return { node, count: 0 };
+  }
+  const books = await swmLoadBooks(signal);
+  // 普通字詞按字面查找，包含異體、重文及資料中的隱藏別名。
+  const matches = books.filter(row => row.swmSearchText.includes(query));
+  swmCheckAbort(signal);
+  const summary = document.createElement('p');
+  summary.className = 'result-summary';
+  summary.textContent = matches.length
+    ? '檢出 ' + matches.length + ' 條；點選頁碼可查看書影。'
+    : '未找到「' + query + '」。此資料主要使用繁體字，可嘗試繁體或異體字。';
+  node.append(summary);
+  if (!matches.length) return { node, count: 0 };
+  const wrap = document.createElement('div');
+  wrap.className = 'table-wrap';
+  const table = document.createElement('table');
+  table.className = 'result-table shuowen-table';
+  const head = document.createElement('thead');
+  const header = document.createElement('tr');
+  for (const label of ['字頭〖重文〗(旁注){附存}', ...SWM_COLUMNS.map(column => column[1])]) {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    cell.textContent = label;
+    header.append(cell);
+  }
+  head.append(header);
+  table.append(head);
+  const body = document.createElement('tbody');
+  for (let index = 0; index < matches.length; index++) {
+    if (index && index % 100 === 0) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      swmCheckAbort(signal);
+    }
+    const record = matches[index];
+    const row = document.createElement('tr');
+    const headword = document.createElement('th');
+    headword.scope = 'row';
+    headword.textContent = record.swmVisibleText;
+    row.append(headword);
+    for (const [field, label, template] of SWM_COLUMNS) {
+      const cell = document.createElement('td');
+      const page = record[field] || '';
+      if (page) {
+        const link = document.createElement('a');
+        const url = new URL(template, SWM_BASE);
+        url.searchParams.set('page', page);
+        link.href = url.href;
+        link.dataset.bookUrl = url.href;
+        link.dataset.bookTitle = label + ' 第 ' + page + ' 頁';
+        link.title = link.dataset.bookTitle;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = page;
+        cell.append(link);
+      }
+      row.append(cell);
+    }
+    body.append(row);
+  }
+  table.append(body);
+  wrap.append(table);
+  node.append(wrap);
+  swmCheckAbort(signal);
+  return { node, count: matches.length };
+}
+
+
+    // 書影只提取資料，再交給整合頁自己的圖片與翻頁控制項顯示。
+// 說文的 15 個獨立模板均已核對：不執行來源 document.write 或其他腳本。
+const BOOK_HOSTS = new Set([
+  'kaom.net', 'www.kaom.net', 'homeinmists.com',
+  'www.homeinmists.com', 'homeinmists.ilotus.org'
+]);
+
+function bookValidatedURL(value, base) {
+  const url = new URL(value, base);
+  if (!['http:', 'https:'].includes(url.protocol) || !BOOK_HOSTS.has(url.hostname)
+      || url.port || url.username || url.password) {
+    throw new Error('不支援這個書影來源。');
+  }
+  return url;
+}
+
+function bookPageURL(value, page) {
+  if (!/^\d+$/.test(String(page)) || !Number.isSafeInteger(Number(page)) || Number(page) < 1) {
+    throw new Error('請輸入大於零的整數頁碼。');
+  }
+  const url = bookValidatedURL(value);
+  if (/^(?:www\.)?kaom\.net$/.test(url.hostname) && url.pathname === '/img.php') {
+    url.searchParams.set('p', String(Number(page)));
+  } else if (/\/shuowen\/(?:\d+)?orgpage\d*\.html$/i.test(url.pathname)) {
+    url.searchParams.set('page', String(Number(page)));
+  } else {
+    throw new Error('這個書影沒有可用的跳頁格式。');
+  }
+  return url.href;
+}
+
+function bookParseShuowen(html, value) {
+  const url = bookValidatedURL(value);
+  // 只接受已核對的「固定相對目錄 + queryString + 固定圖片副檔名」。
+  const image = /<img\b[^>\r\n]*\bsrc\s*=\s*([a-z0-9_./-]+)["']\s*\+\s*queryString\s*\+\s*["'](\.(?:png|jpe?g|gif|webp))\b/i.exec(html);
+  const maximum = /if\s*\(\s*queryString\s*>\s*(\d+)\s*\)/i.exec(html);
+  if (!image || !maximum) throw new Error('說文書影格式已變更，暫時無法辨識圖片。');
+  const last = Number(maximum[1]);
+  const rawPage = url.searchParams.get('page');
+  if (!rawPage || !/^\d+$/.test(rawPage) || !Number.isSafeInteger(Number(rawPage))) {
+    throw new Error('這個說文連結沒有有效頁碼。');
+  }
+  const page = Math.min(last, Math.max(1, Number(rawPage)));
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const title = template.content.querySelector('title')?.textContent.trim() || '說文書影';
+  return {
+    images: [bookValidatedURL(image[1] + page + image[2], url).href],
+    previous: page > 1 ? bookPageURL(url, page - 1) : null,
+    next: page < last ? bookPageURL(url, page + 1) : null,
+    title,
+    page: String(page)
+  };
+}
+
+function bookParseKaom(html, value) {
+  const url = bookValidatedURL(value);
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const imageURLs = [];
+  for (const image of template.content.querySelectorAll('.box img[src]')) {
+    try { imageURLs.push(bookValidatedURL(image.getAttribute('src'), url).href); }
+    catch { /* 忽略不允許的圖片來源。 */ }
+  }
+  const images = [...new Set(imageURLs)];
+  if (!images.length) throw new Error('原站未返回可識別的書影圖片。');
+  let previous = null;
+  let next = null;
+  for (const anchor of template.content.querySelectorAll('.ppp a[href]')) {
+    const label = anchor.textContent.trim();
+    if (!['上一頁', '下一頁'].includes(label)) continue;
+    try {
+      const target = bookValidatedURL(anchor.getAttribute('href'), url);
+      if (target.pathname !== '/img.php' || !/^[1-9]\d*$/.test(target.searchParams.get('p') || '')) continue;
+      if (label === '上一頁') previous = target.href;
+      if (label === '下一頁') next = target.href;
+    } catch { /* 忽略不允許的翻頁來源。 */ }
+  }
+  const page = template.content.querySelector('.ppp input[name="p"]')?.getAttribute('value')
+    || url.searchParams.get('p');
+  return {
+    images, previous, next,
+    title: '古音小鏡書影',
+    page
+  };
+}
+
+async function loadBookSource(value, signal) {
+  const requested = bookValidatedURL(value);
+  const response = await fetchSource(requested.href, signal);
+  const finalURL = bookValidatedURL(response.url || requested.href);
+  if (/^image\/(?:png|jpe?g|gif|webp|bmp)(?:\s*;|$)/i.test(response.type)) {
+    return {images: [finalURL.href], previous: null, next: null, title: '書影', page: null};
+  }
+  const html = decodeSource(response.bytes, response.type);
+  if (/^(?:www\.)?kaom\.net$/.test(finalURL.hostname) && finalURL.pathname === '/img.php') {
+    return bookParseKaom(html, finalURL);
+  }
+  if (/\/shuowen\/(?:\d+)?orgpage\d*\.html$/i.test(finalURL.pathname)) {
+    return bookParseShuowen(html, finalURL);
+  }
+  throw new Error('這個連結不是可辨識的書影頁。');
+}
+
+
+    searchInput.addEventListener('input', () => searchInput.setCustomValidity(''));
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const word = searchInput.value.trim();
+      if (!word || [...word].length > 50) {
+        searchInput.setCustomValidity('請輸入 1 至 50 個字符');
+        searchInput.reportValidity();
+        return;
+      }
+      searchInput.value = word;
+      try {
+        const base = proxyBase();
+        try { localStorage.setItem('xungu-combined-proxy', base); } catch { /* 私密模式仍可查詢。 */ }
+      } catch (error) {
+        byId('settings').open = true;
+        for (const kind of ['xungu', 'shuowen']) setStatus(kind + 'Status', error.message, true);
+        proxyInput.focus();
+        return;
+      }
+      if (searchController) searchController.abort();
+      const controller = new AbortController();
+      searchController = controller;
+      const timer = setTimeout(() => controller.abort(), 120000);
+      const options = { bianti: byId('variants').checked ? 'yes' : 'no', page: byId('showPages').checked ? 'yes' : 'no' };
+      const jobs = [
+        ['xungu', () => searchXungu(word, options, controller.signal)],
+        ['shuowen', () => searchShuowen(word, controller.signal)]
+      ];
+      await Promise.allSettled(jobs.map(async ([kind, run]) => {
+        const container = byId(kind + 'Results');
+        container.replaceChildren();
+        container.setAttribute('aria-busy', 'true');
+        setStatus(kind + 'Status', '正在搜尋「' + word + '」…');
+        try {
+          const result = await run();
+          if (searchController !== controller) return;
+          container.replaceChildren(result.node);
+          setStatus(kind + 'Status', '「' + word + '」：' + result.count + (kind === 'xungu' ? ' 個書影連結' : ' 筆結果'));
+        } catch (error) {
+          if (searchController === controller) setStatus(kind + 'Status', describeError(error, controller.signal), true);
+        } finally {
+          if (searchController === controller) container.setAttribute('aria-busy', 'false');
+        }
+      }));
+      clearTimeout(timer);
+    });
+
+    function clearBookImages() {
+      byId('bookResults').replaceChildren();
+      for (const url of imageURLs) URL.revokeObjectURL(url);
+      imageURLs = [];
+    }
+    async function openBook(value) {
+      let url;
+      try { url = safeSource(value); }
+      catch (error) { setStatus('bookStatus', error.message, true); return; }
+      if (bookController) bookController.abort();
+      const controller = new AbortController();
+      bookController = controller;
+      const timer = setTimeout(() => controller.abort(), 120000);
+      clearBookImages();
+      currentBookURL = null;
+      previousBookURL = nextBookURL = null;
+      byId('previousPage').disabled = byId('nextPage').disabled = true;
+      byId('bookPage').disabled = byId('jumpPage').disabled = true;
+      byId('bookPage').value = '';
+      byId('originalBook').href = url;
+      byId('originalBook').hidden = false;
+      byId('bookTitle').textContent = '書影';
+      setStatus('bookStatus', '正在載入書影…');
+      byId('bookResults').setAttribute('aria-busy', 'true');
+      try {
+        const book = await loadBookSource(url, controller.signal);
+        if (bookController !== controller) return;
+        currentBookURL = url;
+        previousBookURL = book.previous;
+        nextBookURL = book.next;
+        byId('bookTitle').textContent = book.title || '書影';
+        byId('bookPage').value = book.page || '';
+        byId('previousPage').disabled = !book.previous;
+        byId('nextPage').disabled = !book.next;
+        byId('bookPage').disabled = byId('jumpPage').disabled = !book.page;
+        let loaded = 0;
+        for (const imageURL of book.images) {
+          const source = await fetchSource(imageURL, controller.signal);
+          if (bookController !== controller) return;
+          if (!/^image\//i.test(source.type)) throw new Error('來源未返回圖片，請稍後重試或查看原站書頁。');
+          const localURL = URL.createObjectURL(new Blob([source.bytes], { type: source.type.split(';')[0] }));
+          imageURLs.push(localURL);
+          const image = document.createElement('img');
+          image.alt = (book.title || '書影') + (book.page ? ' 第 ' + book.page + ' 頁' : '');
+          image.src = localURL;
+          try { await image.decode(); }
+          catch { throw new Error('書影圖片未能完整載入，請重試或查看原站書頁。'); }
+          if (bookController !== controller) return;
+          byId('bookResults').append(image);
+          loaded++;
+        }
+        setStatus('bookStatus', '已載入 ' + loaded + ' 張書影');
+      } catch (error) {
+        if (bookController === controller) setStatus('bookStatus', describeError(error, controller.signal), true);
+      } finally {
+        clearTimeout(timer);
+        if (bookController === controller) byId('bookResults').setAttribute('aria-busy', 'false');
+      }
+    }
+    for (const id of ['xunguResults', 'shuowenResults']) byId(id).addEventListener('click', event => {
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest('a[data-book-url]');
+      if (!link) return;
+      event.preventDefault();
+      openBook(link.dataset.bookUrl);
+    });
+    byId('previousPage').addEventListener('click', () => { if (previousBookURL) openBook(previousBookURL); });
+    byId('nextPage').addEventListener('click', () => { if (nextBookURL) openBook(nextBookURL); });
+    byId('bookForm').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!currentBookURL) return;
+      try { openBook(bookPageURL(currentBookURL, byId('bookPage').value)); }
+      catch (error) { setStatus('bookStatus', error.message, true); }
     });
   </script>
 </body>
