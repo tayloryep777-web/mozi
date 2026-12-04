@@ -2222,5 +2222,47 @@
 })();
 </script>
 
+<style>
+  #ziResults .zit-rel-heading {
+    font-weight: 500;
+    cursor: default;
+  }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById('ziResults');
+  if (!root) return;
+
+  const observer = new MutationObserver(keepExpanded);
+
+  function keepExpanded() {
+    observer.disconnect();
+
+    for (const panel of root.querySelectorAll('details.zit-rel-group')) {
+      const block = document.createElement('div');
+      block.className = panel.className;
+
+      for (const child of [...panel.childNodes]) {
+        if (child.nodeType === 1 && child.tagName === 'SUMMARY') {
+          const heading = document.createElement('div');
+          heading.className = 'zit-rel-heading';
+          heading.append(...child.childNodes);
+          block.append(heading);
+        } else {
+          block.append(child);
+        }
+      }
+
+      panel.replaceWith(block);
+    }
+
+    observer.observe(root, { childList: true, subtree: true });
+  }
+
+  keepExpanded();
+})();
+</script>
+
 </body>
 </html>
