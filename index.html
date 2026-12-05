@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes">
-  <meta name="mozi-xungu-revision" content="20261204-8-imagefix-20261205">
+  <meta name="mozi-xungu-revision" content="20261205-horizontal-results-table">
   <title>說文解字</title>
   <style>
     * { box-sizing: border-box; }
@@ -2290,6 +2290,9 @@ loadData();
 
       const wrap = document.createElement(&#x27;div&#x27;);
       wrap.className = &#x27;table-wrap&#x27;;
+      wrap.tabIndex = 0;
+      wrap.setAttribute(&#x27;role&#x27;, &#x27;region&#x27;);
+      wrap.setAttribute(&#x27;aria-label&#x27;, &#x27;說文各版本頁碼&#x27;);
 
       const table = document.createElement(&#x27;table&#x27;);
       table.className = &#x27;result-table shuowen-table&#x27;;
@@ -2325,27 +2328,14 @@ loadData();
         const headword = document.createElement(&#x27;th&#x27;);
 
         headword.scope = &#x27;row&#x27;;
-        const headwordLabel = document.createElement(&#x27;span&#x27;);
-        headwordLabel.className = &#x27;shuowen-field-label&#x27;;
-        headwordLabel.textContent = &#x27;字頭〖重文〗(旁注){附存}&#x27;;
-        const headwordValue = document.createElement(&#x27;span&#x27;);
-        headwordValue.className = &#x27;shuowen-field-value&#x27;;
-        headwordValue.textContent = record.swmVisibleText;
-        headword.append(headwordLabel, headwordValue);
+        headword.textContent = record.swmVisibleText;
         row.append(headword);
 
         for (const [field, label, version] of SWM_COLUMNS) {
           const cell = document.createElement(&#x27;td&#x27;);
-          const fieldLabel = document.createElement(&#x27;span&#x27;);
-          fieldLabel.className = &#x27;shuowen-field-label&#x27;;
-          fieldLabel.textContent = label;
-          const fieldValue = document.createElement(&#x27;span&#x27;);
-          fieldValue.className = &#x27;shuowen-field-value&#x27;;
-          cell.append(fieldLabel, fieldValue);
-
           for (const part of swmPageParts(record[field])) {
             if (part.page === null) {
-              fieldValue.append(document.createTextNode(part.text));
+              cell.append(document.createTextNode(part.text));
               continue;
             }
 
@@ -2367,7 +2357,7 @@ loadData();
             link.rel = &#x27;noopener noreferrer&#x27;;
             link.textContent = part.text;
 
-            fieldValue.append(link);
+            cell.append(link);
           }
 
           row.append(cell);
@@ -2963,7 +2953,7 @@ loadData();
     });
   &lt;/script&gt;
 &lt;style&gt;
-  /* 訓詁結果直向排列，長文字在區塊內換行。 */
+  /* 訓詁各書由左至右排列，窄幅時換行。 */
   #xunguResults {
     min-width: 0;
     overflow-x: visible;
@@ -2971,9 +2961,13 @@ loadData();
   }
   #xunguResults .kaom-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(min(7.5em, calc((100% - 6px) / 2)), 1fr));
+    align-items: start;
+    gap: 6px;
     min-width: 0;
+  }
+  #xunguResults .kaom-row &gt; .hint {
+    grid-column: 1 / -1;
   }
   #xunguResults table {
     width: 100%;
@@ -3587,42 +3581,22 @@ loadData();
   #ziResults img { max-width: 100%; object-fit: contain; }
   .zit-image-dialog { min-width: 0; overflow-x: auto; }
   .zit-image-dialog img { max-width: 100%; }
-  #shuowenResults .shuowen-table,
-  #shuowenResults .shuowen-table tbody {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
+  /* 十八欄共用一列表頭，窄幅時只捲動表格。 */
+  #shuowenResults .table-wrap {
+    overflow-x: auto;
   }
-  #shuowenResults .shuowen-table thead { display: none; }
-  #shuowenResults .shuowen-table tbody &gt; tr {
-    display: block;
-    min-width: 0;
-    max-width: 100%;
-    margin-bottom: 12px;
-    border: 1px solid #ddd;
+  #shuowenResults .shuowen-table {
+    min-width: 75em;
+    table-layout: fixed;
+    margin: 0;
   }
-  #shuowenResults .shuowen-table tbody &gt; tr &gt; th,
-  #shuowenResults .shuowen-table tbody &gt; tr &gt; td {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-    gap: 8px;
-    min-width: 0;
+  #shuowenResults .shuowen-table thead th:first-child {
+    width: 7em;
+  }
+  #shuowenResults .book-image-button {
     max-width: 100%;
-    border: 0;
-    border-bottom: 1px solid #ddd;
-    white-space: normal;
     overflow-wrap: anywhere;
   }
-  #shuowenResults .shuowen-table tbody &gt; tr &gt; :last-child { border-bottom: 0; }
-  .shuowen-field-label, .shuowen-field-value {
-    min-width: 0;
-    max-width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .shuowen-field-label { font-weight: 500; }
-  .shuowen-field-value button { max-width: 100%; overflow-wrap: anywhere; }
 &lt;/style&gt;
 &lt;/body&gt;
 &lt;/html&gt;
