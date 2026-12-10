@@ -54,34 +54,33 @@ header{flex-shrink:0;display:flex;flex-direction:column;min-width:0}
 #header-controls&gt;button,#header-controls&gt;input{flex-shrink:0}
 #header-counts{display:flex;flex:none;gap:1ic;margin-inline-start:auto;white-space:nowrap}
 main{flex:1;min-width:0;min-height:0;overflow-x:auto;overflow-y:auto;position:relative;overscroll-behavior:auto;overflow-anchor:none}
-#sheng-results{height:25%;flex:0 0 25%;min-width:0;min-height:0;overflow-x:auto;overflow-y:auto;overscroll-behavior:auto;overflow-anchor:none}
 footer{height:25%;flex-shrink:0;display:flex;min-width:0;min-height:0;overflow:hidden}
 #results{flex:0 0 auto;max-height:25vh;min-width:0;overflow:auto}
 #mozi2-scroll{flex:0 0 auto;width:calc(6ic + 5 * var(--grid-border));min-width:calc(6ic + 5 * var(--grid-border));min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:auto;overflow-anchor:none}
-#mozi,#cfa,#sheng,#mozi2{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:inherit;border-top:var(--grid-border) solid var(--grid-color);border-left:var(--grid-border) solid var(--grid-color)}
-#mozi,#cfa,#sheng{width:100%;min-width:calc(var(--w1) + var(--w2) + var(--w3) + var(--w4) + var(--w5) + var(--w6) + 1ic + 8 * var(--grid-border))}
+#mozi,#cfa,#mozi2{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:inherit;border-top:var(--grid-border) solid var(--grid-color);border-left:var(--grid-border) solid var(--grid-color)}
+#mozi,#cfa{width:100%;min-width:calc(var(--w1) + var(--w2) + var(--w3) + var(--w4) + var(--w5) + var(--w6) + 1ic + 8 * var(--grid-border))}
 #cfa{--jump-width:1.5ic;min-height:100%;min-width:calc(var(--w1) + var(--w2) + var(--w3) + var(--w4) + var(--w5) + var(--w6) + 1ic + var(--jump-width) + 9 * var(--grid-border))}
 #cfa col:nth-child(8){width:calc(var(--jump-width) + var(--grid-border))}
 #cfa td:nth-child(8){position:sticky;right:0;text-align:center;background:Canvas}
 #cfa .jump-to-source{min-width:1.3ic;min-height:1.4ic;padding:0;border:1px solid currentColor;border-radius:.15em;cursor:pointer}
 #cfa .jump-to-source:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 #mozi2{width:calc(6ic + 5 * var(--grid-border))}
-:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(1){width:calc(var(--w1) + var(--grid-border))}
-:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(2){width:calc(var(--w2) + var(--grid-border))}
-:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(3){width:calc(var(--w3) + var(--grid-border))}
-:is(#mozi,#cfa,#sheng,#mozi2) col:nth-child(4){width:calc(var(--w4) + var(--grid-border))}
-:is(#mozi,#cfa,#sheng) col:nth-child(5){width:calc(var(--w5) + var(--grid-border))}
-:is(#mozi,#cfa,#sheng) col:nth-child(6){width:calc(var(--w6) + var(--grid-border))}
-:is(#mozi,#cfa,#sheng,#mozi2) td{border-right:var(--grid-border) solid var(--grid-color);border-bottom:var(--grid-border) solid var(--grid-color);padding:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word;vertical-align:middle;min-width:0}
-:is(#mozi,#cfa,#sheng,#mozi2) td:nth-child(1){font-family:&quot;華瑞小篆體&quot;,&quot;Jigmo&quot;,&quot;Jigmo2&quot;,&quot;Jigmo3&quot;}
-:is(#mozi,#cfa,#sheng,#mozi2) td:nth-child(2),:is(#mozi,#cfa,#sheng,#mozi2) td:nth-child(3),:is(#mozi,#cfa,#sheng,#mozi2) td:nth-child(4){font-family:&quot;TW-MOE-Std-Kai&quot;,&quot;Jigmo&quot;,&quot;Jigmo2&quot;,&quot;Jigmo3&quot;}
-:is(#mozi,#cfa,#sheng) td:nth-child(5){font-family:var(--shuowen),&quot;Jigmo&quot;,&quot;Jigmo2&quot;,&quot;Jigmo3&quot;}
-:is(#mozi,#cfa,#sheng) td:nth-child(6),:is(#mozi,#cfa,#sheng) td:nth-child(7){font-family:var(--font)}
+:is(#mozi,#cfa,#mozi2) col:nth-child(1){width:calc(var(--w1) + var(--grid-border))}
+:is(#mozi,#cfa,#mozi2) col:nth-child(2){width:calc(var(--w2) + var(--grid-border))}
+:is(#mozi,#cfa,#mozi2) col:nth-child(3){width:calc(var(--w3) + var(--grid-border))}
+:is(#mozi,#cfa,#mozi2) col:nth-child(4){width:calc(var(--w4) + var(--grid-border))}
+:is(#mozi,#cfa) col:nth-child(5){width:calc(var(--w5) + var(--grid-border))}
+:is(#mozi,#cfa) col:nth-child(6){width:calc(var(--w6) + var(--grid-border))}
+:is(#mozi,#cfa,#mozi2) td{border-right:var(--grid-border) solid var(--grid-color);border-bottom:var(--grid-border) solid var(--grid-color);padding:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word;vertical-align:middle;min-width:0}
+:is(#mozi,#cfa,#mozi2) td:nth-child(1){font-family:&quot;華瑞小篆體&quot;,&quot;Jigmo&quot;,&quot;Jigmo2&quot;,&quot;Jigmo3&quot;}
+:is(#mozi,#cfa,#mozi2) td:nth-child(2),:is(#mozi,#cfa,#mozi2) td:nth-child(3),:is(#mozi,#cfa,#mozi2) td:nth-child(4){font-family:&quot;TW-MOE-Std-Kai&quot;,&quot;Jigmo&quot;,&quot;Jigmo2&quot;,&quot;Jigmo3&quot;}
+:is(#mozi,#cfa) td:nth-child(5){font-family:var(--shuowen),&quot;Jigmo&quot;,&quot;Jigmo2&quot;,&quot;Jigmo3&quot;}
+:is(#mozi,#cfa) td:nth-child(6),:is(#mozi,#cfa) td:nth-child(7){font-family:var(--font)}
 #mozi tr.data-row{min-height:var(--row-height)}
 #mozi tr.data-row td{height:auto;min-height:var(--row-height);white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
 #mozi tr.spacer td{border:0;padding:0;height:0;min-height:0;line-height:0;font-size:0;overflow:hidden}
 .char{font:inherit;padding:0;margin:0;background:transparent;cursor:pointer;color:inherit;touch-action:manipulation;user-select:none;-webkit-user-select:none;min-width:1ic;min-height:1ic;white-space:normal;overflow-wrap:anywhere;word-break:break-word;vertical-align:middle}
-:is(#mozi,#cfa,#sheng,#mozi2) td:has(&gt;button[data-edit])&gt;button{display:block;width:100%;min-height:1.5ic;text-align:center}
+:is(#mozi,#cfa,#mozi2) td:has(&gt;button[data-edit])&gt;button{display:block;width:100%;min-height:1.5ic;text-align:center}
 #cf,#replace-char{min-width:2ic}
 #mozi2 tr[data-add] td{text-align:center}
 #mozi2 tr[data-add] button{display:block;width:100%;font:inherit}
@@ -93,7 +92,7 @@ footer{height:25%;flex-shrink:0;display:flex;min-width:0;min-height:0;overflow:h
 #shw,#zgn{flex:1 1 0}
 #token{width:1ic;max-width:100%;font:inherit;border:0;outline:none}
 #status{align-self:center;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit}
-body:not(.ready)&gt;header,body:not(.ready)&gt;#results,body:not(.ready)&gt;main,body:not(.ready)&gt;#sheng-results,body:not(.ready)&gt;footer{display:none}
+body:not(.ready)&gt;header,body:not(.ready)&gt;#results,body:not(.ready)&gt;main,body:not(.ready)&gt;footer{display:none}
 #loading{position:fixed;inset:0;z-index:9999;background:white;color:#222;display:flex;align-items:center;justify-content:center;font:var(--font-size) var(--font)}
 #loading[hidden]{display:none}
 #loading-panel{width:85%;max-width:18ic}
@@ -103,10 +102,10 @@ body:not(.ready)&gt;header,body:not(.ready)&gt;#results,body:not(.ready)&gt;main
 #loading-detail{margin-top:0.25ic}
 #loading-error{white-space:pre-wrap;overflow-wrap:anywhere;color:#a11;margin-top:0.5ic}
 #retry{font:inherit;margin-top:0.5ic;padding:0.25ic 0.5ic}
-:is(#mozi,#cfa,#sheng,#mozi2) :is(td,th):nth-child(7){font-size:16pt}
+:is(#mozi,#cfa,#mozi2) :is(td,th):nth-child(7){font-size:16pt}
 
 /* 每個功能區塊均有獨立邊框；邊框計入區塊與欄位寬度。 */
-body&gt;header,#results,#viewport,#sheng-results,body&gt;footer{border:var(--grid-border) solid var(--grid-color)}
+body&gt;header,#results,#viewport,body&gt;footer{border:var(--grid-border) solid var(--grid-color)}
 #header-top{border-bottom:var(--grid-border) solid var(--grid-color)}
 #header-counts{border-left:var(--grid-border) solid var(--grid-color)}
 #header-chars&gt;.char-list{border:var(--grid-border) solid var(--grid-color)}
@@ -150,9 +149,6 @@ body&gt;header,#results,#viewport,#sheng-results,body&gt;footer{border:var(--gri
 &lt;main id=&quot;viewport&quot;&gt;
  &lt;table id=&quot;mozi&quot;&gt;&lt;colgroup&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;/colgroup&gt;&lt;tbody&gt;&lt;/tbody&gt;&lt;/table&gt;
 &lt;/main&gt;
-&lt;div id=&quot;sheng-results&quot;&gt;
- &lt;table id=&quot;sheng&quot; aria-label=&quot;釋文含省的結果&quot;&gt;&lt;colgroup&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;/colgroup&gt;&lt;tbody&gt;&lt;/tbody&gt;&lt;/table&gt;
-&lt;/div&gt;
 &lt;footer&gt;
  &lt;div id=&quot;mozi2-scroll&quot;&gt;
   &lt;table id=&quot;mozi2&quot;&gt;&lt;colgroup&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;col&gt;&lt;/colgroup&gt;&lt;tbody&gt;&lt;/tbody&gt;&lt;/table&gt;
@@ -180,7 +176,6 @@ const extraScroll=$(&#x27;mozi2-scroll&#x27;);
 const viewport=$(&#x27;viewport&#x27;);
 const mainBody=table.tBodies[0];
 const searchBody=cfa.tBodies[0];
-const shengBody=$(&#x27;sheng&#x27;).tBodies[0];
 const extraBody=mozi2.tBodies[0];
 const tokenInput=$(&#x27;token&#x27;);
 const chars=s=&gt;Array.from(s);
@@ -725,7 +720,7 @@ function searchColumn(columns,includeExtra=false){
  renderSearchResults(0);
  status(`找到 ${searchMatches.length} 行`);
 }
-function createSearchRow(kind,index,body){
+function createSearchRow(kind,index){
  const edit=kind===&#x27;extra&#x27;?extraData[index]:mainData[index].edit;
  const seal=kind===&#x27;extra&#x27;?[&#x27;&#x27;,&#x27;&#x27;,&#x27;&#x27;]:mainData[index].seal;
  const tr=document.createElement(&#x27;tr&#x27;);
@@ -738,58 +733,40 @@ function createSearchRow(kind,index,body){
  }
  updateFirst(tr,edit);
  for(let j=0;j&lt;3;j++)charButtons(tr.insertCell(),seal[j]||&#x27;&#x27;);
- if(body===searchBody){
-  const jump=document.createElement(&#x27;button&#x27;);
-  jump.type=&#x27;button&#x27;;
-  jump.className=&#x27;jump-to-source&#x27;;
-  jump.textContent=&#x27;跳&#x27;;
-  jump.title=`跳至 ${kind===&#x27;extra&#x27;?&#x27;mozi2&#x27;:&#x27;mozi&#x27;} 第 ${index+1} 行`;
-  jump.setAttribute(&#x27;aria-label&#x27;,jump.title);
-  jump.addEventListener(&#x27;click&#x27;,()=&gt;jumpToMatch({kind,index}));
-  tr.insertCell().appendChild(jump);
- }
+ const jump=document.createElement(&#x27;button&#x27;);
+ jump.type=&#x27;button&#x27;;
+ jump.className=&#x27;jump-to-source&#x27;;
+ jump.textContent=&#x27;跳&#x27;;
+ jump.title=`跳至 ${kind===&#x27;extra&#x27;?&#x27;mozi2&#x27;:&#x27;mozi&#x27;} 第 ${index+1} 行`;
+ jump.setAttribute(&#x27;aria-label&#x27;,jump.title);
+ jump.addEventListener(&#x27;click&#x27;,()=&gt;jumpToMatch({kind,index}));
+ tr.insertCell().appendChild(jump);
  return tr;
 }
 function refreshSearchRow(kind,index){
- for(const body of [searchBody,shengBody]){
-  for(const tr of body.querySelectorAll(`tr[data-kind=&quot;${kind}&quot;][data-index=&quot;${index}&quot;]`)){
-   tr.replaceWith(createSearchRow(kind,index,body));
-  }
+ for(const tr of searchBody.querySelectorAll(`tr[data-kind=&quot;${kind}&quot;][data-index=&quot;${index}&quot;]`)){
+  tr.replaceWith(createSearchRow(kind,index));
  }
 }
-function renderShengTable(){
- // 與「釋」按鈕搜尋「省」相同：只查主表第七欄。
- const matches=[];
- for(let i=0;i&lt;mainData.length;i++){
-  if(searchValue(mainData[i],7).includes(&#x27;省&#x27;))matches.push({kind:&#x27;main&#x27;,index:i});
- }
- const scroll=$(&#x27;sheng-results&#x27;);
- const scrollTop=scroll.scrollTop;
- const visibleCount=shengBody.querySelectorAll(&#x27;tr[data-kind]&#x27;).length;
- shengBody.replaceChildren();
- // 批次取代時保留已展開的行數與捲動位置。
- renderSearchResults(0,shengBody,matches,Math.max(100,visibleCount));
- scroll.scrollTop=scrollTop;
-}
-function renderSearchResults(offset,body=searchBody,matches=searchMatches,pageSize=100){
+function renderSearchResults(offset,matches=searchMatches){
  const fragment=document.createDocumentFragment();
- const end=Math.min(offset+pageSize,matches.length);
+ const end=Math.min(offset+100,matches.length);
  for(let k=offset;k&lt;end;k++){
   const {kind,index}=matches[k];
-  fragment.appendChild(createSearchRow(kind,index,body));
+  fragment.appendChild(createSearchRow(kind,index));
  }
  if(end&lt;matches.length){
   const tr=document.createElement(&#x27;tr&#x27;);
   const td=tr.insertCell();
-  td.colSpan=body===searchBody?8:7;
+  td.colSpan=8;
   const b=document.createElement(&#x27;button&#x27;);
   b.type=&#x27;button&#x27;;
   b.textContent=`更多（${end} / ${matches.length}）`;
-  b.addEventListener(&#x27;click&#x27;,()=&gt;{tr.remove();renderSearchResults(end,body,matches);});
+  b.addEventListener(&#x27;click&#x27;,()=&gt;{tr.remove();renderSearchResults(end,matches);});
   td.appendChild(b);
   fragment.appendChild(tr);
  }
- body.appendChild(fragment);
+ searchBody.appendChild(fragment);
 }
 function findSecondColumnMatches(q){
  if(!q)return [];
@@ -868,7 +845,6 @@ $(&#x27;cpb&#x27;).addEventListener(&#x27;click&#x27;,()=&gt;{
   renderedEnd=-1;
   renderVisible(true);
   renderExtra();
-  renderShengTable();
   summarySearch=&#x27;&#x27;;
   updateBg();
   searchBody.replaceChildren();
@@ -1005,9 +981,6 @@ async function parseData(text,sw){
  mainBody.replaceChildren();
  searchBody.replaceChildren();
  renderExtra();
- shengBody.replaceChildren();
- $(&#x27;sheng-results&#x27;).scrollTop=0;
- renderShengTable();
  progress(90,&#x27;正在計算差異字元&#x27;);
  updateBg();
  progress(95,&#x27;正在初始化虛擬捲動&#x27;);
